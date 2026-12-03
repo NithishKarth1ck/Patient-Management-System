@@ -9,7 +9,7 @@ spec:
     metadata:
       annotations:
         run.googleapis.com/execution-environment: gen1
-        autoscaling.knative.dev/maxScale: "2"
+        autoscaling.knative.dev/maxScale: "1"
         run.googleapis.com/container-dependencies: '{"gateway":["auth-service","patient-service"]}'
     spec:
       containerConcurrency: 1
@@ -42,30 +42,15 @@ spec:
           image: asia-south1-docker.pkg.dev/PROJECT_ID/pms-services/auth-service:IMAGE_TAG
           env:
             - name: SPRING_DATASOURCE_URL
-              valueFrom:
-                secretKeyRef:
-                  key: latest
-                  name: neon-jdbc-url
+              value: "__NEON_JDBC_URL__"
             - name: SPRING_DATASOURCE_USERNAME
-              valueFrom:
-                secretKeyRef:
-                  key: latest
-                  name: auth-db-username
+              value: "__AUTH_DB_USERNAME__"
             - name: SPRING_DATASOURCE_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  key: latest
-                  name: auth-db-password
+              value: "__AUTH_DB_PASSWORD__"
             - name: JWT_SECRET
-              valueFrom:
-                secretKeyRef:
-                  key: latest
-                  name: jwt-secret
+              value: "__JWT_SECRET__"
             - name: RECAPTCHA_SECRET_KEY
-              valueFrom:
-                secretKeyRef:
-                  key: latest
-                  name: recaptcha-secret-key
+              value: "__RECAPTCHA_SECRET_KEY__"
             - name: DB_SCHEMA
               value: auth
           resources:
@@ -84,20 +69,17 @@ spec:
           image: asia-south1-docker.pkg.dev/PROJECT_ID/pms-services/patient-service:IMAGE_TAG
           env:
             - name: SPRING_DATASOURCE_URL
-              valueFrom:
-                secretKeyRef:
-                  key: latest
-                  name: neon-jdbc-url
+              value: "__NEON_JDBC_URL__"
             - name: SPRING_DATASOURCE_USERNAME
-              valueFrom:
-                secretKeyRef:
-                  key: latest
-                  name: patient-db-username
+              value: "__PATIENT_DB_USERNAME__"
             - name: SPRING_DATASOURCE_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  key: latest
-                  name: patient-db-password
+              value: "__PATIENT_DB_PASSWORD__"
+            - name: MAIL_USERNAME
+              value: "__MAIL_USERNAME__"
+            - name: MAIL_PASSWORD
+              value: "__MAIL_PASSWORD__"
+            - name: FAST2SMS_API_KEY
+              value: "__FAST2SMS_API_KEY__"  
             - name: DB_SCHEMA
               value: patient
           resources:

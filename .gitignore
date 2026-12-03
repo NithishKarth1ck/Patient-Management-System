@@ -63,3 +63,5 @@ next-env.d.ts
 cloud-run-service.rendered.yaml
 secrets/
 *.secret
+
+deployment.env
