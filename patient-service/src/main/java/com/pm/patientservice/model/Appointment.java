@@ -2,6 +2,7 @@ package com.pm.patientservice.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.Column;
+import jakarta.persistence.Check;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -25,6 +26,7 @@ import lombok.Setter;
 @Getter
 @Setter
 @Entity
+@Check(name = "chk_appointment_time_range", constraints = "end_at > start_at")
 @Table(name = "appointments", indexes = {
         @Index(name = "idx_appointment_doctor_start", columnList = "doctor_id,start_at"),
         @Index(name = "idx_appointment_patient_start", columnList = "patient_id,start_at")
