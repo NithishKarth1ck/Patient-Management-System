@@ -1,12 +1,12 @@
 services:
-  patient-db:
+  db:
     image: postgres:16
     environment:
       POSTGRES_DB: patientdb
       POSTGRES_USER: ${DB_USERNAME:-user}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
     volumes:
-      - patient-db-data:/var/lib/postgresql/data
+      - patient-management-db-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-user} -d patientdb"]
       interval: 10s
@@ -14,66 +14,29 @@ services:
       retries: 5
     networks: [internal]
 
-  auth-db:
-    image: postgres:16
-    environment:
-      POSTGRES_DB: authdb
-      POSTGRES_USER: ${DB_USERNAME:-user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
-    volumes:
-      - auth-db-data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-user} -d authdb"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks: [internal]
-
-  patient-service:
+  backend:
     build: ./patient-service
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://patient-db:5432/patientdb
-      SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:-user}
-      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
-      MAIL_USERNAME: ${MAIL_USERNAME:-}
-      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
-      FAST2SMS_API_KEY: ${FAST2SMS_API_KEY:-}
-    depends_on:
-      patient-db:
-        condition: service_healthy
-    networks: [internal]
-    restart: unless-stopped
-
-  auth-service:
-    build: ./auth-service
-    environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://auth-db:5432/authdb
+      PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/patientdb
       SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:-user}
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
       RECAPTCHA_SECRET_KEY: ${RECAPTCHA_SECRET_KEY:-}
+      FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:3000}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      FAST2SMS_API_KEY: ${FAST2SMS_API_KEY:-}
+    ports:
+      - "8080:8080"
     depends_on:
-      auth-db:
+      db:
         condition: service_healthy
     networks: [internal]
     restart: unless-stopped
 
-  api-gateway:
-    build: ./api-gateway
-    environment:
-      AUTH_SERVICE_URL: http://auth-service:4005
-      PATIENT_SERVICE_URL: http://patient-service:4000
-    ports:
-      - "4004:4004"
-    depends_on:
-      - auth-service
-      - patient-service
-    networks: [internal]
-    restart: unless-stopped
-
 volumes:
-  patient-db-data:
-  auth-db-data:
+  patient-management-db-data:
 
 networks:
   internal:
