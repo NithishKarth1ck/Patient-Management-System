@@ -1,4 +1,4 @@
-name: Deployment Branch Build
+name: Backend Build
 
 on:
   push:
@@ -9,10 +9,6 @@ on:
 jobs:
   package:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        service: [api-gateway, auth-service, patient-service]
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -22,6 +18,6 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
           cache: maven
-      - name: Package service
-        working-directory: ${{ matrix.service }}
+      - name: Package modular monolith
+        working-directory: patient-service
         run: mvn -B -DskipTests package
