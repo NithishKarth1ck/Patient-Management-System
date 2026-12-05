@@ -13,6 +13,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 
 import java.util.List;
 import java.util.UUID;
@@ -36,6 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // That mapping requires a @ControllerAdvice. Add one when you're ready and
 // write those tests then.
 @WebMvcTest(PatientController.class)
+@AutoConfigureMockMvc(addFilters = false)
 class PatientControllerTest {
 
     @Autowired private MockMvc mockMvc;
@@ -76,7 +78,7 @@ class PatientControllerTest {
         void getPatients_returnsOkWithList() throws Exception {
             when(patientService.getPatients()).thenReturn(List.of(responseDTO));
 
-            mockMvc.perform(get("/patients"))
+            mockMvc.perform(get("/api/patients"))
                     .andExpect(status().isOk())
                     .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                     .andExpect(jsonPath("$", hasSize(1)))
@@ -89,7 +91,7 @@ class PatientControllerTest {
         void getPatients_emptyList_returnsOkWithEmptyArray() throws Exception {
             when(patientService.getPatients()).thenReturn(List.of());
 
-            mockMvc.perform(get("/patients"))
+            mockMvc.perform(get("/api/patients"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$", hasSize(0)));
         }
@@ -99,7 +101,7 @@ class PatientControllerTest {
         void getPatients_delegatesToService() throws Exception {
             when(patientService.getPatients()).thenReturn(List.of());
 
-            mockMvc.perform(get("/patients"));
+            mockMvc.perform(get("/api/patients"));
 
             verify(patientService, times(1)).getPatients();
         }
@@ -142,7 +144,7 @@ class PatientControllerTest {
         void createPatient_validRequest_returnsOk() throws Exception {
             when(patientService.createPatient(any(PatientRequestDTO.class))).thenReturn(responseDTO);
 
-            mockMvc.perform(post("/patients")
+            mockMvc.perform(post("/api/patients")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(validCreateRequest)))
                     .andExpect(status().isOk())
@@ -267,7 +269,7 @@ class PatientControllerTest {
             when(patientService.updatePatient(eq(patientId), any(PatientRequestDTO.class)))
                     .thenReturn(updatedResponse);
 
-            mockMvc.perform(put("/patients/{id}", patientId)
+            mockMvc.perform(put("/api/patients/{id}", patientId)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(updateRequest)))
                     .andExpect(status().isOk())
@@ -330,7 +332,7 @@ class PatientControllerTest {
         void deletePatient_validId_returns204() throws Exception {
             doNothing().when(patientService).deletePatient(patientId);
 
-            mockMvc.perform(delete("/patients/{id}", patientId))
+            mockMvc.perform(delete("/api/patients/{id}", patientId))
                     .andExpect(status().isNoContent())
                     .andExpect(jsonPath("$").doesNotExist());
         }
