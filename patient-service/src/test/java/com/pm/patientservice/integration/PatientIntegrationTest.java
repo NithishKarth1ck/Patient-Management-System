@@ -13,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -35,6 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 // the full stack for all happy paths and the DB-level duplicate email constraint.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
+@WithMockUser(username = "test-operator", roles = "USER")
 @Testcontainers
 class PatientIntegrationTest {
 
@@ -50,6 +52,7 @@ class PatientIntegrationTest {
         registry.add("spring.datasource.username", postgres::getUsername);
         registry.add("spring.datasource.password", postgres::getPassword);
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "create-drop");
+        registry.add("jwt.secret", () -> "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=");
     }
 
     @Autowired private MockMvc mockMvc;
@@ -79,7 +82,7 @@ class PatientIntegrationTest {
     void createPatient_persistsAndReturnsId() throws Exception {
         PatientRequestDTO request = buildCreateRequest("John Doe", "john@example.com");
 
-        mockMvc.perform(post("/patients")
+        mockMvc.perform(post("/api/patients")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -96,7 +99,7 @@ class PatientIntegrationTest {
     void createThenGetById_patientIsRetrievable() throws Exception {
         PatientRequestDTO request = buildCreateRequest("John Doe", "john@example.com");
 
-        MvcResult createResult = mockMvc.perform(post("/patients")
+        MvcResult createResult = mockMvc.perform(post("/api/patients")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -105,7 +108,7 @@ class PatientIntegrationTest {
         String id = objectMapper.readTree(createResult.getResponse().getContentAsString())
                 .get("id").asText();
 
-        mockMvc.perform(get("/patients/{id}", id))
+        mockMvc.perform(get("/api/patients/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.name").value("John Doe"))
@@ -132,7 +135,7 @@ class PatientIntegrationTest {
         updateRequest.setAddress("999 Updated Street");
         updateRequest.setDateOfBirth("1990-06-15");
 
-        mockMvc.perform(put("/patients/{id}", id)
+        mockMvc.perform(put("/api/patients/{id}", id)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isOk())
@@ -159,7 +162,7 @@ class PatientIntegrationTest {
         String id = objectMapper.readTree(createResult.getResponse().getContentAsString())
                 .get("id").asText();
 
-        mockMvc.perform(delete("/patients/{id}", id))
+        mockMvc.perform(delete("/api/patients/{id}", id))
                 .andExpect(status().isNoContent());
 
         // Verify DB directly — not just the HTTP response
