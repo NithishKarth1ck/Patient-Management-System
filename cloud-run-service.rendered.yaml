@@ -1,0 +1,95 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: pms-api
+  annotations:
+    run.googleapis.com/ingress: all
+spec:
+  template:
+    metadata:
+      annotations:
+        run.googleapis.com/execution-environment: gen1
+        autoscaling.knative.dev/maxScale: "1"
+        run.googleapis.com/container-dependencies: '{"gateway":["auth-service","patient-service"]}'
+    spec:
+      containerConcurrency: 1
+      timeoutSeconds: 300
+      containers:
+        # First container is the only public ingress container.
+        - name: gateway
+          image: asia-south1-docker.pkg.dev/pms-deployment-2026/pms-services/api-gateway:9543e35
+          ports:
+            - name: http1
+              containerPort: 8080
+          env:
+            - name: AUTH_SERVICE_URL
+              value: http://localhost:4005
+            - name: PATIENT_SERVICE_URL
+              value: http://localhost:4000
+          resources:
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            timeoutSeconds: 5
+            periodSeconds: 10
+            failureThreshold: 20
+
+        - name: auth-service
+          image: asia-south1-docker.pkg.dev/pms-deployment-2026/pms-services/auth-service:9543e35
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://ep-green-flower-bieop93h-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require\u0026channel_binding=require"
+            - name: SPRING_DATASOURCE_USERNAME
+              value: "auth_app"
+            - name: SPRING_DATASOURCE_PASSWORD
+              value: "authloginAbcd\u00261234"
+            - name: JWT_SECRET
+              value: "xVBjiYcNiP4U4OHGrr4O8UYdLW8yfgH9/Kc8Tc4o9js="
+            - name: RECAPTCHA_SECRET_KEY
+              value: "6LfTIS4uAAAAAHo8guMIZJ0ZRckD9magrBu-KAVK"
+            - name: DB_SCHEMA
+              value: auth
+          resources:
+            limits:
+              cpu: "0.5"
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 4005
+            timeoutSeconds: 5
+            periodSeconds: 10
+            failureThreshold: 20
+
+        - name: patient-service
+          image: asia-south1-docker.pkg.dev/pms-deployment-2026/pms-services/patient-service:9543e35
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://ep-green-flower-bieop93h-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require\u0026channel_binding=require"
+            - name: SPRING_DATASOURCE_USERNAME
+              value: "patient_app"
+            - name: SPRING_DATASOURCE_PASSWORD
+              value: "patientloginAbcd\u00261234"
+            - name: MAIL_USERNAME
+              value: "nithishkarthick0805@gmail.com"
+            - name: MAIL_PASSWORD
+              value: "yirtknlrqzraacff"
+            - name: FAST2SMS_API_KEY
+              value: "dNXYQMmKsTrgCRYVbi0GgkirHEwLt7KuB2Gdqe76UyDOB0HRvaCNXaEv05YKEe9GK6MRwu5paPu0WObA"  
+            - name: DB_SCHEMA
+              value: patient
+          resources:
+            limits:
+              cpu: "0.5"
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 4000
+            timeoutSeconds: 5
+            periodSeconds: 10
+            failureThreshold: 20
