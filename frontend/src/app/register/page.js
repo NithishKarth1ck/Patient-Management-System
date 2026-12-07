@@ -8,6 +8,7 @@ import ReCaptcha from "react-google-recaptcha";
 export default function RegisterPage() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  const [gender, setGender] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [captchaToken, setCaptchaToken] = useState(null);
@@ -33,6 +34,7 @@ export default function RegisterPage() {
           body: {
             firstName: firstName.trim(),
             lastName: lastName.trim(),
+            gender: gender || null,
             email: email.trim(),
             password,
             captchaToken
@@ -42,6 +44,7 @@ export default function RegisterPage() {
       setSuccess(response?.message || "Account created successfully. Please log in.");
       setFirstName("");
       setLastName("");
+      setGender("");
       setEmail("");
       setPassword("");
       setCaptchaToken(null);
@@ -62,13 +65,23 @@ export default function RegisterPage() {
         <form className="auth-fields" onSubmit={handleSubmit}>
           <div>
             <label htmlFor="firstName">First name</label>
-            <input id="firstName" type="text" value={firstName}
+            <input id="firstName" type="text" maxLength={100} value={firstName}
               onChange={(event) => setFirstName(event.target.value)} required />
           </div>
           <div>
             <label htmlFor="lastName">Last name</label>
-            <input id="lastName" type="text" value={lastName}
+            <input id="lastName" type="text" maxLength={100} value={lastName}
               onChange={(event) => setLastName(event.target.value)} required />
+          </div>
+          <div>
+            <label htmlFor="gender">Gender (optional)</label>
+            <select id="gender" value={gender} onChange={(event) => setGender(event.target.value)}>
+              <option value="">Prefer not to say</option>
+              <option value="FEMALE">Female</option>
+              <option value="MALE">Male</option>
+              <option value="NON_BINARY">Non-binary</option>
+              <option value="OTHER">Other</option>
+            </select>
           </div>
           <div>
             <label htmlFor="email">Email</label>
@@ -77,7 +90,7 @@ export default function RegisterPage() {
           </div>
           <div>
             <label htmlFor="password">Password</label>
-            <input id="password" type="password" value={password}
+            <input id="password" type="password" minLength={8} value={password}
               onChange={(event) => setPassword(event.target.value)} required />
           </div>
           <ReCaptcha ref={captchaRef}
