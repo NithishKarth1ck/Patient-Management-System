@@ -1,6 +1,5 @@
 package com.pm.patientservice.dto;
 
-import com.pm.patientservice.model.EmergencyContact;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -17,7 +16,9 @@ public class PatientResponseDTO {
     private String dateOfBirth;
     private String registeredDate;
     private String bloodGroup;
-    private EmergencyContact emergencyContact;
+    private String emergencyContactName;
+    private String emergencyContactPhone;
+    private String emergencyContactRelation;
     private String medicalHistory;
     private String allergies;
     private String currentMedications;
