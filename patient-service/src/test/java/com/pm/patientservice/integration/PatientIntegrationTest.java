@@ -69,7 +69,10 @@ class PatientIntegrationTest {
 
     private PatientRequestDTO buildCreateRequest(String name, String email) {
         PatientRequestDTO dto = new PatientRequestDTO();
-        dto.setName(name);
+        String[] nameParts = name.split(" ", 2);
+        dto.setFirstName(nameParts[0]);
+        dto.setLastName(nameParts.length > 1 ? nameParts[1] : "Patient");
+        dto.setPhone("9876543210");
         dto.setEmail(email);
         dto.setAddress("123 Integration Test St");
         dto.setDateOfBirth("1990-06-15");
@@ -87,7 +90,8 @@ class PatientIntegrationTest {
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").isNotEmpty())
-                .andExpect(jsonPath("$.name").value("John Doe"))
+                .andExpect(jsonPath("$.firstName").value("John")
+                .andExpect(jsonPath("$.lastName").value("Doe")))
                 .andExpect(jsonPath("$.email").value("john@example.com"))
                 .andExpect(jsonPath("$.address").value("123 Integration Test St"));
 
@@ -130,7 +134,9 @@ class PatientIntegrationTest {
 
         // registeredDate not required on PUT
         PatientRequestDTO updateRequest = new PatientRequestDTO();
-        updateRequest.setName("Updated Name");
+        updateRequest.setFirstName("Updated");
+        updateRequest.setLastName("Name");
+        updateRequest.setPhone("9876543210");
         updateRequest.setEmail("updated@example.com");
         updateRequest.setAddress("999 Updated Street");
         updateRequest.setDateOfBirth("1990-06-15");
@@ -139,7 +145,8 @@ class PatientIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Updated Name"))
+                .andExpect(jsonPath("$.firstName").value("Updated")
+                .andExpect(jsonPath("$.lastName").value("Name")))
                 .andExpect(jsonPath("$.email").value("updated@example.com"));
 
         // Confirm DB reflects the update, not just the HTTP response
