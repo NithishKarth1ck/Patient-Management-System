@@ -9,34 +9,23 @@ import com.pm.authservice.model.User;
 import com.pm.authservice.service.AuthService;
 import com.pm.authservice.service.CaptchaVerificationService;
 import com.pm.authservice.service.UserService;
-
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestClientException;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
-import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.bind.annotation.RequestMapping;
-
+import org.springframework.web.bind.annotation.*;
 import java.util.Optional;
 
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
-
     private final UserService userService;
     private final AuthService authService;
     private final CaptchaVerificationService captchaVerificationService;
 
-    public AuthController(
-            AuthService authService,
-            UserService userService,
-            CaptchaVerificationService captchaVerificationService) {
+    public AuthController(AuthService authService, UserService userService,
+                         CaptchaVerificationService captchaVerificationService) {
         this.authService = authService;
         this.userService = userService;
         this.captchaVerificationService = captchaVerificationService;
@@ -44,55 +33,38 @@ public class AuthController {
 
     @Operation(summary = "Register a new user")
     @PostMapping("/register")
-    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequestDTO registerRequestDTO) {
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequestDTO request) {
         try {
-            if (!captchaVerificationService.verifyToken(registerRequestDTO.getCaptchaToken())) {
-                return ResponseEntity.badRequest()
-                    .body(new ErrorResponse("CAPTCHA verification failed"));
+            if (!captchaVerificationService.verifyToken(request.getCaptchaToken())) {
+                return ResponseEntity.badRequest().body(new ErrorResponse("CAPTCHA verification failed"));
             }
         } catch (RestClientException e) {
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(new ErrorResponse("CAPTCHA verification service unavailable"));
+                    .body(new ErrorResponse("CAPTCHA verification service unavailable"));
         }
 
         try {
-            User user = userService.registerUser(
-                registerRequestDTO.getName(),
-                registerRequestDTO.getEmail(),
-                registerRequestDTO.getPassword()
-            );
-
+            User user = userService.registerUser(request.getFirstName(), request.getLastName(),
+                    request.getEmail(), request.getPassword());
             RegisterResponseDTO response = new RegisterResponseDTO(
-                user.getId(),
-                user.getEmail(),
-                "User registered successfully"
-            );
-
+                    user.getId(), user.getEmail(), "User registered successfully");
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
         } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(new ErrorResponse(e.getMessage()));
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(e.getMessage()));
         }
     }
 
     @Operation(summary = "generate token on user login")
     @PostMapping("/login")
-    public ResponseEntity<LoginResponseDTO> login(
-            @Valid @RequestBody LoginRequestDTO loginRequestDTO){
-        Optional<String> tokenOptional = authService.authenticate(loginRequestDTO);
-
-        if (tokenOptional.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
-        }
-
-        String token = tokenOptional.get();
-        return ResponseEntity.ok(new LoginResponseDTO(token));
+    public ResponseEntity<LoginResponseDTO> login(@Valid @RequestBody LoginRequestDTO request) {
+        Optional<String> tokenOptional = authService.authenticate(request);
+        if (tokenOptional.isEmpty()) return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        return ResponseEntity.ok(new LoginResponseDTO(tokenOptional.get()));
     }
 
     @Operation(summary = "Validate Token")
     @GetMapping("/validate")
-    public ResponseEntity<Void> validateToken(
-            @RequestHeader("Authorization") String authHeader){
+    public ResponseEntity<Void> validateToken(@RequestHeader("Authorization") String authHeader) {
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
@@ -100,5 +72,4 @@ public class AuthController {
                 ? ResponseEntity.ok().build()
                 : ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
     }
-
 }
