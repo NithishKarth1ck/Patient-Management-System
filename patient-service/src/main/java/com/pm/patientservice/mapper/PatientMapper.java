@@ -18,7 +18,9 @@ public class PatientMapper {
         dto.setDateOfBirth(patient.getDateOfBirth().toString());
         dto.setRegisteredDate(patient.getRegisteredDate() == null ? null : patient.getRegisteredDate().toString());
         dto.setBloodGroup(patient.getBloodGroup());
-        dto.setEmergencyContact(patient.getEmergencyContact());
+        dto.setEmergencyContactName(patient.getEmergencyContactName());
+        dto.setEmergencyContactPhone(patient.getEmergencyContactPhone());
+        dto.setEmergencyContactRelation(patient.getEmergencyContactRelation());
         dto.setMedicalHistory(patient.getMedicalHistory());
         dto.setAllergies(patient.getAllergies());
         dto.setCurrentMedications(patient.getCurrentMedications());
@@ -38,7 +40,9 @@ public class PatientMapper {
             patient.setRegisteredDate(LocalDate.parse(request.getRegisteredDate()));
         }
         patient.setBloodGroup(request.getBloodGroup());
-        patient.setEmergencyContact(request.getEmergencyContact());
+        patient.setEmergencyContactName(request.getEmergencyContactName());
+        patient.setEmergencyContactPhone(request.getEmergencyContactPhone());
+        patient.setEmergencyContactRelation(request.getEmergencyContactRelation());
         patient.setMedicalHistory(request.getMedicalHistory());
         patient.setAllergies(request.getAllergies());
         patient.setCurrentMedications(request.getCurrentMedications());
