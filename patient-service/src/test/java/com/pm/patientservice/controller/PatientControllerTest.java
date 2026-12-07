@@ -56,13 +56,16 @@ class PatientControllerTest {
 
         responseDTO = new PatientResponseDTO();
         responseDTO.setId(patientId.toString());
-        responseDTO.setName("John Doe");
+        responseDTO.setFirstName("John");
+        responseDTO.setLastName("Doe");
         responseDTO.setEmail("john@example.com");
         responseDTO.setAddress("123 Main St");
         responseDTO.setDateOfBirth("1990-06-15");
 
         validCreateRequest = new PatientRequestDTO();
-        validCreateRequest.setName("John Doe");
+        validCreateRequest.setFirstName("John");
+        validCreateRequest.setLastName("Doe");
+        validCreateRequest.setPhone("9876543210");
         validCreateRequest.setEmail("john@example.com");
         validCreateRequest.setAddress("123 Main St");
         validCreateRequest.setDateOfBirth("1990-06-15");
@@ -83,7 +86,8 @@ class PatientControllerTest {
                     .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                     .andExpect(jsonPath("$", hasSize(1)))
                     .andExpect(jsonPath("$[0].email").value("john@example.com"))
-                    .andExpect(jsonPath("$[0].name").value("John Doe"));
+                    .andExpect(jsonPath("$[0].firstName").value("John")
+                    .andExpect(jsonPath("$[0].lastName").value("Doe")));
         }
 
         @Test
@@ -119,7 +123,8 @@ class PatientControllerTest {
             mockMvc.perform(get("/patients/{id}", patientId))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(patientId.toString()))
-                    .andExpect(jsonPath("$.name").value("John Doe"))
+                    .andExpect(jsonPath("$.firstName").value("John")
+                    .andExpect(jsonPath("$.lastName").value("Doe")))
                     .andExpect(jsonPath("$.email").value("john@example.com"))
                     .andExpect(jsonPath("$.address").value("123 Main St"));
         }
@@ -149,14 +154,14 @@ class PatientControllerTest {
                             .content(objectMapper.writeValueAsString(validCreateRequest)))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.email").value("john@example.com"))
-                    .andExpect(jsonPath("$.name").value("John Doe"))
+                    .andExpect(jsonPath("$.firstName").value("John"))
                     .andExpect(jsonPath("$.id").value(patientId.toString()));
         }
 
         @Test
-        @DisplayName("returns 400 when name is blank")
-        void createPatient_blankName_returns400() throws Exception {
-            validCreateRequest.setName("");
+        @DisplayName("returns 400 when first name is blank")
+        void createPatient_blankFirstName_returns400() throws Exception {
+            validCreateRequest.setFirstName("");
 
             mockMvc.perform(post("/patients")
                             .contentType(MediaType.APPLICATION_JSON)
@@ -167,9 +172,9 @@ class PatientControllerTest {
         }
 
         @Test
-        @DisplayName("returns 400 when name exceeds 100 characters")
-        void createPatient_nameTooLong_returns400() throws Exception {
-            validCreateRequest.setName("A".repeat(101));
+        @DisplayName("returns 400 when first name exceeds 100 characters")
+        void createPatient_firstNameTooLong_returns400() throws Exception {
+            validCreateRequest.setFirstName("A".repeat(101));
 
             mockMvc.perform(post("/patients")
                             .contentType(MediaType.APPLICATION_JSON)
@@ -254,14 +259,17 @@ class PatientControllerTest {
         void updatePatient_validRequest_returnsOk() throws Exception {
             // registeredDate is NOT required on PUT (only Default.class validation group applied)
             PatientRequestDTO updateRequest = new PatientRequestDTO();
-            updateRequest.setName("John Updated");
+            updateRequest.setFirstName("John");
+            updateRequest.setLastName("Updated");
+            updateRequest.setPhone("9876543210");
             updateRequest.setEmail("john.updated@example.com");
             updateRequest.setAddress("789 New St");
             updateRequest.setDateOfBirth("1990-06-15");
 
             PatientResponseDTO updatedResponse = new PatientResponseDTO();
             updatedResponse.setId(patientId.toString());
-            updatedResponse.setName("John Updated");
+            updatedResponse.setFirstName("John");
+            updatedResponse.setLastName("Updated");
             updatedResponse.setEmail("john.updated@example.com");
             updatedResponse.setAddress("789 New St");
             updatedResponse.setDateOfBirth("1990-06-15");
@@ -273,7 +281,8 @@ class PatientControllerTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(updateRequest)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.name").value("John Updated"))
+                    .andExpect(jsonPath("$.firstName").value("John")
+                    .andExpect(jsonPath("$.lastName").value("Updated")))
                     .andExpect(jsonPath("$.email").value("john.updated@example.com"));
         }
 
@@ -281,7 +290,9 @@ class PatientControllerTest {
         @DisplayName("registeredDate is optional on PUT — request without it passes validation")
         void updatePatient_withoutRegisteredDate_passesValidation() throws Exception {
             PatientRequestDTO updateRequest = new PatientRequestDTO();
-            updateRequest.setName("John");
+            updateRequest.setFirstName("John");
+            updateRequest.setLastName("Doe");
+            updateRequest.setPhone("9876543210");
             updateRequest.setEmail("john@example.com");
             updateRequest.setAddress("123 St");
             updateRequest.setDateOfBirth("1990-06-15");
@@ -297,8 +308,8 @@ class PatientControllerTest {
         }
 
         @Test
-        @DisplayName("returns 400 when name is blank on update")
-        void updatePatient_blankName_returns400() throws Exception {
+        @DisplayName("returns 400 when first name is blank on update")
+        void updatePatient_blankFirstName_returns400() throws Exception {
             validCreateRequest.setName("");
 
             mockMvc.perform(put("/patients/{id}", patientId)
