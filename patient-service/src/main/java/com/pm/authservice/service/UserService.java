@@ -25,13 +25,14 @@ public class UserService {
         return userRepository.findByEmail(email).isPresent();
     }
 
-    public User registerUser(String firstName, String lastName, String email, String password) {
+    public User registerUser(String firstName, String lastName, String gender, String email, String password) {
         if (existsByEmail(email)) {
             throw new RuntimeException("User with email " + email + " already exists");
         }
         User user = new User();
         user.setFirstName(firstName.trim());
         user.setLastName(lastName.trim());
+        user.setGender(gender);
         user.setEmail(email.trim().toLowerCase());
         user.setPassword(passwordEncoder.encode(password));
         user.setRole("USER");
