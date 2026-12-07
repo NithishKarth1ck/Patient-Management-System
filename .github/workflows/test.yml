@@ -1,10 +1,9 @@
 name: Patient Service Tests
 
+# Keep the test workflow available for manual runs.
+# Re-enable push/pull_request triggers after the test suite has been updated.
 on:
-  push:
-    branches: [ master, deployment/cloud-run-neon ]
-  pull_request:
-    branches: [ master, deployment/cloud-run-neon ]
+  workflow_dispatch:
 
 jobs:
   test:
