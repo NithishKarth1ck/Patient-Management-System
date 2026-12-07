@@ -106,8 +106,8 @@ class PatientRepositoryTest {
 
             assertThat(result).isPresent();
             assertThat(result.get().getEmail()).isEqualTo("alice@example.com");
-            assertThat(result.get().getFirstName()).isEqualTo("Alice")
-                    .and(result.get().getLastName()).isEqualTo("Smith");
+            assertThat(result.get().getFirstName()).isEqualTo("Alice");
+            assertThat(result.get().getLastName()).isEqualTo("Smith");
         }
 
         @Test
