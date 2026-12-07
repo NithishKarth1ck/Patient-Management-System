@@ -44,7 +44,7 @@ public class AuthController {
         }
 
         try {
-            User user = userService.registerUser(request.getFirstName(), request.getLastName(),
+            User user = userService.registerUser(request.getFirstName(), request.getLastName(), request.getGender(),
                     request.getEmail(), request.getPassword());
             RegisterResponseDTO response = new RegisterResponseDTO(
                     user.getId(), user.getEmail(), "User registered successfully");
