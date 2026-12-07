@@ -55,15 +55,19 @@ class PatientRepositoryTest {
         patientRepository.deleteAll();
 
         patientA = new Patient();
-        patientA.setName("Alice");
+        patientA.setFirstName("Alice");
+        patientA.setLastName("Smith");
         patientA.setEmail("alice@example.com");
+        patientA.setPhone("9876543210");
         patientA.setAddress("1 Alice Road");
         patientA.setDateOfBirth(LocalDate.of(1990, 1, 1));
         patientA.setRegisteredDate(LocalDate.of(2024, 1, 1));
 
         patientB = new Patient();
-        patientB.setName("Bob");
+        patientB.setFirstName("Bob");
+        patientB.setLastName("Jones");
         patientB.setEmail("bob@example.com");
+        patientB.setPhone("9876543211");
         patientB.setAddress("2 Bob Street");
         patientB.setDateOfBirth(LocalDate.of(1985, 5, 20));
         patientB.setRegisteredDate(LocalDate.of(2024, 2, 1));
@@ -102,7 +106,8 @@ class PatientRepositoryTest {
 
             assertThat(result).isPresent();
             assertThat(result.get().getEmail()).isEqualTo("alice@example.com");
-            assertThat(result.get().getName()).isEqualTo("Alice");
+            assertThat(result.get().getFirstName()).isEqualTo("Alice")
+                    .and(result.get().getLastName()).isEqualTo("Smith");
         }
 
         @Test
@@ -179,8 +184,10 @@ class PatientRepositoryTest {
         @DisplayName("persists a new patient and auto-generates a UUID")
         void save_newPatient_persistsWithGeneratedId() {
             Patient newPatient = new Patient();
-            newPatient.setName("Charlie");
+            newPatient.setFirstName("Charlie");
+            newPatient.setLastName("Brown");
             newPatient.setEmail("charlie@example.com");
+            newPatient.setPhone("9876543212");
             newPatient.setAddress("3 Charlie Lane");
             newPatient.setDateOfBirth(LocalDate.of(2000, 12, 31));
             newPatient.setRegisteredDate(LocalDate.of(2024, 3, 1));
