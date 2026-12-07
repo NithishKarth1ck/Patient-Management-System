@@ -1,7 +1,5 @@
 package com.pm.patientservice.dto;
 
-import com.pm.patientservice.model.EmergencyContact;
-import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -28,8 +26,12 @@ public class PatientRequestDTO {
     private String registeredDate;
 
     private String bloodGroup;
-    @Valid
-    private EmergencyContact emergencyContact;
+    @Size(max = 120)
+    private String emergencyContactName;
+    @Size(max = 30)
+    private String emergencyContactPhone;
+    @Size(max = 60)
+    private String emergencyContactRelation;
     private String medicalHistory;
     private String allergies;
     private String currentMedications;
