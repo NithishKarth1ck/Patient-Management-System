@@ -55,13 +55,14 @@ public class Patient {
     @Column(length = 10)
     private String bloodGroup;
 
-    @Embedded
-    @AttributeOverrides({
-            @AttributeOverride(name = "name", column = @Column(name = "emergency_contact_name", length = 120)),
-            @AttributeOverride(name = "phone", column = @Column(name = "emergency_contact_phone", length = 30)),
-            @AttributeOverride(name = "relation", column = @Column(name = "emergency_contact_relation", length = 60))
-    })
-    private EmergencyContact emergencyContact;
+    @Column(name = "emergency_contact_name", length = 120)
+    private String emergencyContactName;
+
+    @Column(name = "emergency_contact_phone", length = 30)
+    private String emergencyContactPhone;
+
+    @Column(name = "emergency_contact_relation", length = 60)
+    private String emergencyContactRelation;
 
     @Column(columnDefinition = "TEXT")
     private String medicalHistory;
