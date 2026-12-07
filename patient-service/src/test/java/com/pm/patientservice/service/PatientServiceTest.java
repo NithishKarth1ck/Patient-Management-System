@@ -41,14 +41,16 @@ class PatientServiceTest {
         patientId = UUID.randomUUID();
         patient = new Patient();
         patient.setId(patientId);
-        patient.setName("John Doe");
+        patient.setFirstName("John");
+        patient.setLastName("Doe");
         patient.setEmail("john@example.com");
         patient.setAddress("123 Main St");
         patient.setPhone("9876543210");
         patient.setDateOfBirth(LocalDate.of(1990, 6, 15));
 
         request = new PatientRequestDTO();
-        request.setName("John Doe");
+        request.setFirstName("John");
+        request.setLastName("Doe");
         request.setEmail("john@example.com");
         request.setAddress("123 Main St");
         request.setPhone("9876543210");
