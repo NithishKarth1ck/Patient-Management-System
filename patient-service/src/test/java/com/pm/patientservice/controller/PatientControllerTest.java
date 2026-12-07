@@ -86,8 +86,8 @@ class PatientControllerTest {
                     .andExpect(content().contentType(MediaType.APPLICATION_JSON))
                     .andExpect(jsonPath("$", hasSize(1)))
                     .andExpect(jsonPath("$[0].email").value("john@example.com"))
-                    .andExpect(jsonPath("$[0].firstName").value("John")
-                    .andExpect(jsonPath("$[0].lastName").value("Doe")));
+                    .andExpect(jsonPath("$[0].firstName").value("John"))
+                    .andExpect(jsonPath("$[0].lastName").value("Doe"));
         }
 
         @Test
@@ -123,8 +123,8 @@ class PatientControllerTest {
             mockMvc.perform(get("/patients/{id}", patientId))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value(patientId.toString()))
-                    .andExpect(jsonPath("$.firstName").value("John")
-                    .andExpect(jsonPath("$.lastName").value("Doe")))
+                    .andExpect(jsonPath("$.firstName").value("John"))
+                    .andExpect(jsonPath("$.lastName").value("Doe"))
                     .andExpect(jsonPath("$.email").value("john@example.com"))
                     .andExpect(jsonPath("$.address").value("123 Main St"));
         }
@@ -237,16 +237,18 @@ class PatientControllerTest {
         }
 
         @Test
-        @DisplayName("returns 400 when registeredDate is missing — CreatePatientValidationGroup")
-        void createPatient_missingRegisteredDate_returns400() throws Exception {
+        @DisplayName("registeredDate may be omitted because the backend defaults it")
+        void createPatient_missingRegisteredDate_passesValidation() throws Exception {
             validCreateRequest.setRegisteredDate(null);
+
+            when(patientService.createPatient(any(PatientRequestDTO.class))).thenReturn(responseDTO);
 
             mockMvc.perform(post("/patients")
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(validCreateRequest)))
-                    .andExpect(status().isBadRequest());
+                    .andExpect(status().isOk());
 
-            verifyNoInteractions(patientService);
+            verify(patientService).createPatient(any(PatientRequestDTO.class));
         }
     }
 
@@ -281,8 +283,8 @@ class PatientControllerTest {
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(updateRequest)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.firstName").value("John")
-                    .andExpect(jsonPath("$.lastName").value("Updated")))
+                    .andExpect(jsonPath("$.firstName").value("John"))
+                    .andExpect(jsonPath("$.lastName").value("Updated"))
                     .andExpect(jsonPath("$.email").value("john.updated@example.com"));
         }
 
