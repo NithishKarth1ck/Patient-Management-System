@@ -1,27 +1,13 @@
 package com.pm.patientservice.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import jakarta.persistence.Column;
-import org.hibernate.annotations.Check;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.Table;
-import jakarta.persistence.Index;
+import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
-
-import java.time.LocalDateTime;
-import java.util.UUID;
-
+import org.hibernate.annotations.Check;
 import lombok.Getter;
 import lombok.Setter;
+import java.time.LocalDateTime;
+import java.util.UUID;
 
 @Getter
 @Setter
@@ -32,11 +18,11 @@ import lombok.Setter;
         @Index(name = "idx_appointment_patient_start", columnList = "patient_id,start_at")
 })
 public class Appointment {
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
+    // Keep relational references; display patient/doctor names through their profile records.
     @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "patient_id", nullable = false)
@@ -62,16 +48,21 @@ public class Appointment {
     @Column(nullable = false, length = 20)
     private AppointmentStatus status = AppointmentStatus.BOOKED;
 
+    @Column(length = 1000)
+    private String reasonForVisit;
+
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private AppointmentType appointmentType = AppointmentType.IN_PERSON;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
     @PrePersist
     void onCreate() {
-        if (createdAt == null) {
-            createdAt = LocalDateTime.now();
-        }
-        if (status == null) {
-            status = AppointmentStatus.BOOKED;
-        }
+        if (createdAt == null) createdAt = LocalDateTime.now();
+        if (status == null) status = AppointmentStatus.BOOKED;
+        if (appointmentType == null) appointmentType = AppointmentType.IN_PERSON;
     }
 }
