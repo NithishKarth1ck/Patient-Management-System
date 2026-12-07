@@ -115,7 +115,8 @@ class PatientIntegrationTest {
         mockMvc.perform(get("/api/patients/{id}", id))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
-                .andExpect(jsonPath("$.name").value("John Doe"))
+                .andExpect(jsonPath("$.firstName").value("John"))
+                .andExpect(jsonPath("$.lastName").value("Doe"))
                 .andExpect(jsonPath("$.email").value("john@example.com"));
     }
 
@@ -145,14 +146,15 @@ class PatientIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateRequest)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.firstName").value("Updated")
-                .andExpect(jsonPath("$.lastName").value("Name")))
+                .andExpect(jsonPath("$.firstName").value("Updated"))
+                .andExpect(jsonPath("$.lastName").value("Name"))
                 .andExpect(jsonPath("$.email").value("updated@example.com"));
 
         // Confirm DB reflects the update, not just the HTTP response
         mockMvc.perform(get("/patients/{id}", id))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.name").value("Updated Name"))
+                .andExpect(jsonPath("$.firstName").value("Updated"))
+                .andExpect(jsonPath("$.lastName").value("Name"))
                 .andExpect(jsonPath("$.address").value("999 Updated Street"));
     }
 
