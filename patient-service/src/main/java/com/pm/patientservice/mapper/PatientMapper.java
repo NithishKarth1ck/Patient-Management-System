@@ -1,33 +1,47 @@
 package com.pm.patientservice.mapper;
 
-
 import com.pm.patientservice.dto.PatientRequestDTO;
 import com.pm.patientservice.dto.PatientResponseDTO;
 import com.pm.patientservice.model.Patient;
-
 import java.time.LocalDate;
 
 public class PatientMapper {
-    public static PatientResponseDTO toDTO(Patient patient){
-        PatientResponseDTO patientDTO = new PatientResponseDTO();
-        patientDTO.setId(patient.getId().toString());
-        patientDTO.setName(patient.getName());
-        patientDTO.setAddress(patient.getAddress());
-        patientDTO.setEmail(patient.getEmail());
-        patientDTO.setPhone(patient.getPhone());
-        patientDTO.setDateOfBirth(patient.getDateOfBirth().toString());
-        return patientDTO;
+    public static PatientResponseDTO toDTO(Patient patient) {
+        PatientResponseDTO dto = new PatientResponseDTO();
+        dto.setId(patient.getId().toString());
+        dto.setFirstName(patient.getFirstName());
+        dto.setLastName(patient.getLastName());
+        dto.setGender(patient.getGender());
+        dto.setAddress(patient.getAddress());
+        dto.setEmail(patient.getEmail());
+        dto.setPhone(patient.getPhone());
+        dto.setDateOfBirth(patient.getDateOfBirth().toString());
+        dto.setRegisteredDate(patient.getRegisteredDate() == null ? null : patient.getRegisteredDate().toString());
+        dto.setBloodGroup(patient.getBloodGroup());
+        dto.setEmergencyContact(patient.getEmergencyContact());
+        dto.setMedicalHistory(patient.getMedicalHistory());
+        dto.setAllergies(patient.getAllergies());
+        dto.setCurrentMedications(patient.getCurrentMedications());
+        return dto;
     }
 
-    public static Patient toModel(PatientRequestDTO patientRequestDTO){
+    public static Patient toModel(PatientRequestDTO request) {
         Patient patient = new Patient();
-        patient.setName(patientRequestDTO.getName());
-        patient.setAddress(patientRequestDTO.getAddress());
-        patient.setEmail(patientRequestDTO.getEmail());
-        patient.setPhone(patientRequestDTO.getPhone());
-        patient.setDateOfBirth(LocalDate.parse(patientRequestDTO.getDateOfBirth()));
-        patient.setRegisteredDate(LocalDate.parse(patientRequestDTO.getRegisteredDate()));
+        patient.setFirstName(request.getFirstName().trim());
+        patient.setLastName(request.getLastName().trim());
+        patient.setGender(request.getGender());
+        patient.setAddress(request.getAddress());
+        patient.setEmail(request.getEmail());
+        patient.setPhone(request.getPhone());
+        patient.setDateOfBirth(LocalDate.parse(request.getDateOfBirth()));
+        if (request.getRegisteredDate() != null && !request.getRegisteredDate().isBlank()) {
+            patient.setRegisteredDate(LocalDate.parse(request.getRegisteredDate()));
+        }
+        patient.setBloodGroup(request.getBloodGroup());
+        patient.setEmergencyContact(request.getEmergencyContact());
+        patient.setMedicalHistory(request.getMedicalHistory());
+        patient.setAllergies(request.getAllergies());
+        patient.setCurrentMedications(request.getCurrentMedications());
         return patient;
     }
 }
-
