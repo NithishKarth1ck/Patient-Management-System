@@ -5,7 +5,6 @@ import com.pm.authservice.util.JwtUtil;
 import io.jsonwebtoken.JwtException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-
 import java.util.Optional;
 
 @Service
@@ -19,20 +18,21 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
     }
-    public Optional<String> authenticate(LoginRequestDTO loginRequestDTO){
-        Optional<String> token = userService
-                .findByEmail(loginRequestDTO.getEmail())
-                .filter(u -> passwordEncoder.matches(loginRequestDTO.getPassword(),
-                u.getPassword()))
-                .map(u -> jwtUtil.generateToken(u.getEmail(),u.getRole()));
-                return token;
+
+    public Optional<String> authenticate(LoginRequestDTO request) {
+        return userService.findByEmail(request.getEmail())
+                .filter(user -> passwordEncoder.matches(request.getPassword(), user.getPassword()))
+                .map(user -> {
+                    userService.recordSuccessfulLogin(user);
+                    return jwtUtil.generateToken(user.getEmail(), user.getRole());
+                });
     }
 
     public boolean validateToken(String token) {
-        try{
-          jwtUtil.validateToken(token);
-          return true;
-        }catch (JwtException e){
+        try {
+            jwtUtil.validateToken(token);
+            return true;
+        } catch (JwtException e) {
             return false;
         }
     }
