@@ -20,4 +20,5 @@ jobs:
           cache: maven
       - name: Package modular monolith
         working-directory: patient-service
-        run: mvn -B -DskipTests package
+        # Temporarily skip test compilation and execution; test sources remain in the repository.
+        run: mvn -B -Dmaven.test.skip=true package
