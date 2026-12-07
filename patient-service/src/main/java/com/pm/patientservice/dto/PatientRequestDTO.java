@@ -1,34 +1,38 @@
 package com.pm.patientservice.dto;
 
 import com.pm.patientservice.dto.validators.CreatePatientValidationGroup;
+import com.pm.patientservice.model.EmergencyContact;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
-@Getter 
-@Setter 
+@Getter
+@Setter
 public class PatientRequestDTO {
-    @NotBlank(message = "name is required")
-    @Size(max = 100,message = "Name cannot exceed 100 characters ")
-    private String name;
+    @NotBlank @Size(max = 100)
+    private String firstName;
+    @NotBlank @Size(max = 100)
+    private String lastName;
+    private String gender;
 
-    @NotBlank(message = "email is required")
-    @Email(message = "enter a valid email")
+    @NotBlank @Email
     private String email;
-
-    @NotBlank(message = "phone number is required") 
+    @NotBlank
     private String phone;
-
-    @NotBlank(message = "Address is required")
+    @NotBlank
     private String address;
-
-    @NotBlank(message = "DateOfBirth is required")
+    @NotBlank
     private String dateOfBirth;
-
-    @NotBlank(groups = CreatePatientValidationGroup.class,message = "Registered date is required" )
+    @NotBlank(groups = CreatePatientValidationGroup.class)
     private String registeredDate;
 
+    private String bloodGroup;
+    @Valid
+    private EmergencyContact emergencyContact;
+    private String medicalHistory;
+    private String allergies;
+    private String currentMedications;
 }
-
