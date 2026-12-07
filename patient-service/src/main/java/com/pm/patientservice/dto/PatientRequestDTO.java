@@ -1,6 +1,5 @@
 package com.pm.patientservice.dto;
 
-import com.pm.patientservice.dto.validators.CreatePatientValidationGroup;
 import com.pm.patientservice.model.EmergencyContact;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
@@ -26,7 +25,6 @@ public class PatientRequestDTO {
     private String address;
     @NotBlank
     private String dateOfBirth;
-    @NotBlank(groups = CreatePatientValidationGroup.class)
     private String registeredDate;
 
     private String bloodGroup;
