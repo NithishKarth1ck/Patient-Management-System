@@ -310,7 +310,7 @@ class PatientControllerTest {
         @Test
         @DisplayName("returns 400 when first name is blank on update")
         void updatePatient_blankFirstName_returns400() throws Exception {
-            validCreateRequest.setName("");
+            validCreateRequest.setFirstName("");
 
             mockMvc.perform(put("/patients/{id}", patientId)
                             .contentType(MediaType.APPLICATION_JSON)
