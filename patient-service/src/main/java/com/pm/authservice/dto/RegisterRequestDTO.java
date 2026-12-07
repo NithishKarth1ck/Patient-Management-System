@@ -17,6 +17,9 @@ public class RegisterRequestDTO {
     @Size(max = 100)
     private String lastName;
 
+    @Size(max = 30)
+    private String gender;
+
     @Email(message = "Enter a valid email")
     @NotBlank(message = "Email should not be blank")
     private String email;
