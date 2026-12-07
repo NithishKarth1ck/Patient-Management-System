@@ -6,7 +6,7 @@ import { apiRequest } from "@/lib/patientAPI";
 const emptyForm = {
   firstName: "", lastName: "", gender: "", email: "", phone: "",
   address: "", dateOfBirth: "", registeredDate: "", bloodGroup: "",
-  emergencyContact: { name: "", phone: "", relation: "" },
+  emergencyContactName: "", emergencyContactPhone: "", emergencyContactRelation: "",
   medicalHistory: "", allergies: "", currentMedications: ""
 };
 
@@ -21,7 +21,6 @@ export default function PatientRegistration({ onPatientSaved, onCancelEdit, sele
     setSuccessMessage("");
     if (selectedPatient) {
       setForm({ ...emptyForm, ...selectedPatient,
-        emergencyContact: selectedPatient.emergencyContact || emptyForm.emergencyContact,
         registeredDate: selectedPatient.registeredDate || ""
       });
     } else {
@@ -30,9 +29,6 @@ export default function PatientRegistration({ onPatientSaved, onCancelEdit, sele
   }, [selectedPatient]);
 
   const change = (field, value) => setForm(prev => ({ ...prev, [field]: value }));
-  const changeEmergency = (field, value) => setForm(prev => ({
-    ...prev, emergencyContact: { ...prev.emergencyContact, [field]: value }
-  }));
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -89,12 +85,12 @@ export default function PatientRegistration({ onPatientSaved, onCancelEdit, sele
       <input id="bloodGroup" value={form.bloodGroup || ""} onChange={e=>change("bloodGroup",e.target.value)} />
       <fieldset>
         <legend>Emergency contact</legend>
-        <label htmlFor="emergencyName">Name</label>
-        <input id="emergencyName" value={form.emergencyContact?.name || ""} onChange={e=>changeEmergency("name",e.target.value)} />
-        <label htmlFor="emergencyPhone">Phone</label>
-        <input id="emergencyPhone" value={form.emergencyContact?.phone || ""} onChange={e=>changeEmergency("phone",e.target.value)} />
-        <label htmlFor="emergencyRelation">Relationship</label>
-        <input id="emergencyRelation" value={form.emergencyContact?.relation || ""} onChange={e=>changeEmergency("relation",e.target.value)} />
+        <label htmlFor="emergencyContactName">Name</label>
+        <input id="emergencyContactName" value={form.emergencyContactName || ""} onChange={e=>change("emergencyContactName",e.target.value)} />
+        <label htmlFor="emergencyContactPhone">Phone</label>
+        <input id="emergencyContactPhone" type="tel" value={form.emergencyContactPhone || ""} onChange={e=>change("emergencyContactPhone",e.target.value)} />
+        <label htmlFor="emergencyContactRelation">Relationship</label>
+        <input id="emergencyContactRelation" value={form.emergencyContactRelation || ""} onChange={e=>change("emergencyContactRelation",e.target.value)} />
       </fieldset>
       <label htmlFor="medicalHistory">Medical history</label>
       <textarea id="medicalHistory" value={form.medicalHistory || ""} onChange={e=>change("medicalHistory",e.target.value)} />
