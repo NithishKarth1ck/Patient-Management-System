@@ -20,7 +20,7 @@ export default function Home() {
 
   // Filter patients based on name or email
   const filteredPatients = patients.filter((patient) =>
-    (patient.name || "").toLowerCase().includes(normalizedSearch) ||
+    (`${patient.firstName || ""} ${patient.lastName || ""}`).toLowerCase().includes(normalizedSearch) ||
     (patient.email || "").toLowerCase().includes(normalizedSearch)
   );
 
@@ -89,7 +89,7 @@ export default function Home() {
   // Delete a patient
   async function handleDelete(patient) {
     const confirmed = window.confirm(
-      `Are you sure you want to delete ${patient.name}?`
+      `Are you sure you want to delete ${patient.firstName} ${patient.lastName}?`
     );
 
     if (!confirmed) {
@@ -219,7 +219,7 @@ export default function Home() {
               <tbody>
                 {filteredPatients.map((patient) => (
                   <tr key={patient.id}>
-                    <td>{patient.name}</td>
+                    <td>{patient.firstName} {patient.lastName}</td>
                     <td>{patient.email}</td>
                     <td>{patient.phone}</td>
                     <td>{patient.address}</td>
