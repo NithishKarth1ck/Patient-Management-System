@@ -70,7 +70,9 @@ public class PatientService {
         patient.setPhone(request.getPhone());
         patient.setDateOfBirth(LocalDate.parse(request.getDateOfBirth()));
         patient.setBloodGroup(request.getBloodGroup());
-        patient.setEmergencyContact(request.getEmergencyContact());
+        patient.setEmergencyContactName(request.getEmergencyContactName());
+        patient.setEmergencyContactPhone(request.getEmergencyContactPhone());
+        patient.setEmergencyContactRelation(request.getEmergencyContactRelation());
         patient.setMedicalHistory(request.getMedicalHistory());
         patient.setAllergies(request.getAllergies());
         patient.setCurrentMedications(request.getCurrentMedications());
