@@ -77,3 +77,21 @@ tbody tr:hover { background: #fcfcff; } tbody tr:last-child td { border-bottom: 
 .auth-fields label { display: block; margin-bottom: 5px; }.auth-fields input { width: 100%; padding: 9px; border: 1px solid var(--border); border-radius: 5px; }
 @media (max-width: 850px) { .sidebar { width: 205px; flex-basis: 205px; }.content-area { padding: 25px 20px; }.topbar { padding: 0 20px; } }
 @media (max-width: 640px) { .app-shell { display: block; }.sidebar { width: 100%; min-height: auto; padding: 14px; border-right: 0; border-bottom: 1px solid var(--border); }.brand { padding: 0 5px 14px; }.sidebar-caption, .sidebar-bottom { display: none; }.sidebar-nav { display: flex; overflow-x: auto; }.nav-item { width: auto; min-width: max-content; padding: 9px 12px; }.nav-count { display: none; }.topbar { height: 50px; padding: 0 15px; }.content-area { padding: 22px 13px; }.page-heading h1 { font-size: 23px; }.page-heading { align-items: flex-start; }.list-toolbar { align-items: flex-start; flex-direction: column; padding: 18px; }.search-input { width: 100%; }.form-surface { padding: 18px; }.form-surface form { grid-template-columns: 1fr; }.form-surface form button { grid-column: auto; }.status-pill { font-size: 10px; } }
+
+
+.form-surface form.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
+.form-surface form.form-grid label { display: flex; flex-direction: column; gap: 6px; color: #65697b; font-size: 12px; }
+.form-surface form.form-grid input,
+.form-surface form.form-grid select,
+.form-surface form.form-grid textarea { width: 100%; min-width: 0; margin: 0; padding: 10px 12px; border: 1px solid #e2e3ec; border-radius: 7px; background: #fff; color: var(--text); font: inherit; font-size: 12px; }
+.form-surface form.form-grid textarea { resize: vertical; }
+.form-surface form.form-grid .form-wide { grid-column: 1 / -1; }
+.form-surface form.form-grid button { grid-column: 1 / -1; }
+.form-hint { color: var(--muted); font-size: 11px; align-self: center; }
+.success-message { background: #eefaf4; border: 1px solid #d4f0e1; color: #28764d; border-radius: 8px; padding: 11px 14px; margin-bottom: 16px; font-size: 12px; }
+.table-subtext { display: block; color: #999bac; font-size: 10px; margin-top: 3px; }
+@media (max-width: 640px) {
+  .form-surface form.form-grid { grid-template-columns: 1fr; }
+  .form-surface form.form-grid .form-wide,
+  .form-surface form.form-grid button { grid-column: auto; }
+}
