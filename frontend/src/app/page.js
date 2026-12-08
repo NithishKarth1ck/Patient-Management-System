@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
@@ -6,241 +5,183 @@ import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/patientAPI";
 import PatientRegistration from "@/app/components/PatientRegistration";
 
+const sections = [
+  { id: "patients", label: "Patients", icon: "P" },
+  { id: "doctors", label: "Doctors", icon: "D" },
+  { id: "appointments", label: "Appointments", icon: "A" }
+];
+
 export default function Home() {
   const router = useRouter();
-
+  const [activeSection, setActiveSection] = useState("patients");
   const [patients, setPatients] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedPatient, setSelectedPatient] = useState(null);
+  const [patientFormOpen, setPatientFormOpen] = useState(false);
 
-  // Prepare search query
   const normalizedSearch = searchTerm.trim().toLowerCase();
-
-  // Filter patients based on name or email
   const filteredPatients = patients.filter((patient) =>
     (patient.name || "").toLowerCase().includes(normalizedSearch) ||
     (patient.email || "").toLowerCase().includes(normalizedSearch)
   );
 
-  // Fetch patients from backend
   const fetchPatients = useCallback(async (signal, showLoading = true) => {
     const token = sessionStorage.getItem("token");
-
     if (!token) {
       router.replace("/login");
       return;
     }
-
-    if (showLoading) {
-      setLoading(true);
-    }
-
+    if (showLoading) setLoading(true);
     setError("");
 
     try {
       const data = await apiRequest(
         `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/patients`,
-        {
-          method: "GET",
-          token,
-          signal
-        }
+        { method: "GET", token, signal }
       );
-
-      if (!Array.isArray(data)) {
-        throw new Error("Unexpected patient data received.");
-      }
-
+      if (!Array.isArray(data)) throw new Error("Unexpected patient data received.");
       setPatients(data);
-
     } catch (err) {
-      if (err.name !== "AbortError") {
-        setError(err.message || "Failed to fetch patients.");
-      }
+      if (err.name !== "AbortError") setError(err.message || "Failed to fetch patients.");
     } finally {
-      if (showLoading && !signal?.aborted) {
-        setLoading(false);
-      }
+      if (showLoading && !signal?.aborted) setLoading(false);
     }
   }, [router]);
 
-  // Fetch patients when dashboard mounts
   useEffect(() => {
     const controller = new AbortController();
-
     fetchPatients(controller.signal);
-
     return () => controller.abort();
   }, [fetchPatients]);
 
-  // Called after successful patient creation or update
   function handlePatientSaved() {
     setSelectedPatient(null);
+    setPatientFormOpen(false);
     fetchPatients(undefined, false);
   }
 
-  // Called when user clicks Edit
   function handleEdit(patient) {
     setSelectedPatient(patient);
+    setPatientFormOpen(true);
   }
 
-  // Delete a patient
   async function handleDelete(patient) {
-    const confirmed = window.confirm(
-      `Are you sure you want to delete ${patient.name}?`
-    );
-
-    if (!confirmed) {
-      return;
-    }
-
+    if (!window.confirm(`Are you sure you want to delete ${patient.name}?`)) return;
     const token = sessionStorage.getItem("token");
-
     if (!token) {
       router.replace("/login");
       return;
     }
-
     setError("");
-
     try {
       await apiRequest(
         `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/patients/${patient.id}`,
-        {
-          method: "DELETE",
-          token
-        }
+        { method: "DELETE", token }
       );
-
       if (selectedPatient?.id === patient.id) {
         setSelectedPatient(null);
+        setPatientFormOpen(false);
       }
-
       await fetchPatients(undefined, false);
-
     } catch (err) {
       setError(err.message || "Unable to delete patient.");
     }
   }
 
-  // Called when user cancels editing
-  function handleCancelEdit() {
+  function openNewPatientForm() {
     setSelectedPatient(null);
+    setPatientFormOpen(true);
   }
 
-  // Logout
+  function closePatientForm() {
+    setSelectedPatient(null);
+    setPatientFormOpen(false);
+  }
+
   function handleLogout() {
     sessionStorage.removeItem("token");
     router.replace("/login");
   }
 
-  // Initial loading state
-  if (loading) {
-    return <p className="message">Loading patients...</p>;
-  }
+  if (loading) return <div className="app-loading">Loading your dashboard…</div>;
 
-  // Show full-page error if patient data could not be loaded
-  if (error && patients.length === 0) {
-    return (
-      <main className="dashboard">
-        <h2>Unable to load patients</h2>
-        <p className="error">{error}</p>
-
-        <button onClick={() => fetchPatients()}>
-          Try Again
-        </button>
-      </main>
-    );
-  }
+  const activeLabel = sections.find((item) => item.id === activeSection)?.label;
 
   return (
-    <main className="dashboard">
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-mark">+</span>
+          <div><strong>CarePoint</strong><small>Patient management</small></div>
+        </div>
 
-      <header className="dashboard-header">
-        <h1>Patient Management System</h1>
+        <p className="sidebar-caption">WORKSPACE</p>
+        <nav className="sidebar-nav" aria-label="Management sections">
+          {sections.map((section) => (
+            <button
+              key={section.id}
+              type="button"
+              className={activeSection === section.id ? "nav-item active" : "nav-item"}
+              onClick={() => {
+                setActiveSection(section.id);
+                setPatientFormOpen(false);
+                setSelectedPatient(null);
+                setError("");
+              }}
+            >
+              <span className="nav-icon" aria-hidden="true">{section.icon}</span>
+              <span>{section.label}</span>
+              {section.id === "patients" && <span className="nav-count">{patients.length}</span>}
+            </button>
+          ))}
+        </nav>
 
-        <button onClick={handleLogout}>
-          Logout
-        </button>
-      </header>
+        <div className="sidebar-bottom">
+          <div className="profile-mini"><span className="avatar">U</span><div><strong>Workspace</strong><small>Administrator</small></div></div>
+          <button className="logout-button" onClick={handleLogout}>Sign out</button>
+        </div>
+      </aside>
 
-      {/* Patient registration form */}
-      <section className="panel">
-        <h2>
-          {selectedPatient ? "Edit Patient" : "Register Patient"}
-        </h2>
+      <main className="main-area">
+        <header className="topbar">
+          <span className="breadcrumb">Workspace <span>/</span> {activeLabel}</span>
+          <span className="status-pill"><span /> Local environment</span>
+        </header>
 
-        <PatientRegistration
-          selectedPatient={selectedPatient}
-          onPatientSaved={handlePatientSaved}
-          onCancelEdit={handleCancelEdit}
-        />
-      </section>
+        <div className="content-area">
+          {activeSection === "patients" ? (
+            <>
+              <div className="page-heading">
+                <div><p className="eyebrow">DIRECTORY</p><h1>Patients</h1><p className="page-subtitle">Manage patient records and personal information.</p></div>
+                {!patientFormOpen && <button className="primary-button" onClick={openNewPatientForm}><span>＋</span> Add patient</button>}
+              </div>
 
-      {/* Patient list */}
-      <section className="panel">
-        <h2>Patients</h2>
+              {error && <p className="alert-error" role="alert">{error}</p>}
 
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
+              {patientFormOpen ? (
+                <section className="surface form-surface">
+                  <div className="surface-heading"><div><h2>{selectedPatient ? "Edit patient" : "Add a patient"}</h2><p>{selectedPatient ? "Update the details below." : "Enter the details to create a patient record."}</p></div><button className="text-button" type="button" onClick={closePatientForm}>Cancel</button></div>
+                  <PatientRegistration selectedPatient={selectedPatient} onPatientSaved={handlePatientSaved} onCancelEdit={closePatientForm} />
+                </section>
+              ) : (
+                <section className="surface">
+                  <div className="list-toolbar"><div><h2>Patient records</h2><p>{patients.length} {patients.length === 1 ? "record" : "records"} in your directory</p></div><input className="search-input" type="search" placeholder="Search name or email…" aria-label="Search patients by name or email" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} /></div>
+                  {patients.length === 0 ? <div className="empty-state"><span className="empty-icon">P</span><h3>No patients yet</h3><p>Add your first patient to get started.</p><button className="primary-button" onClick={openNewPatientForm}>Add patient</button></div> : filteredPatients.length === 0 ? <p className="empty-inline">No patients match your search.</p> : (
+                    <div className="table-wrapper"><table><thead><tr><th>Patient</th><th>Phone</th><th>Address</th><th>Date of birth</th><th className="actions-heading">Actions</th></tr></thead><tbody>{filteredPatients.map((patient) => <tr key={patient.id}><td><div className="patient-cell"><span className="patient-avatar">{(patient.name || "?").trim().charAt(0).toUpperCase()}</span><div><strong>{patient.name}</strong><small>{patient.email}</small></div></div></td><td>{patient.phone || "—"}</td><td>{patient.address || "—"}</td><td>{patient.dateOfBirth || "—"}</td><td className="row-actions"><button className="small-button" onClick={() => handleEdit(patient)}>Edit</button><button className="small-button danger-button" onClick={() => handleDelete(patient)}>Delete</button></td></tr>)}</tbody></table></div>
+                  )}
+                </section>
+              )}
+            </>
+          ) : (
+            <div className="page-heading"><div><p className="eyebrow">WORKSPACE</p><h1>{activeLabel}</h1><p className="page-subtitle">Manage {activeLabel.toLowerCase()} in your clinic.</p></div></div>
+          )}
 
-        <input
-          className="search-input"
-          type="text"
-          placeholder="Search by name or email"
-          aria-label="Search patients by name or email"
-          value={searchTerm}
-          onChange={(event) => setSearchTerm(event.target.value)}
-        />
-
-        {patients.length === 0 ? (
-          <p className="message">No patients found.</p>
-        ) : filteredPatients.length === 0 ? (
-          <p className="message">No matching patients.</p>
-        ) : (
-          <div className="table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Email</th>
-                  <th>Phone</th>
-                  <th>Address</th>
-                  <th>Date of Birth</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {filteredPatients.map((patient) => (
-                  <tr key={patient.id}>
-                    <td>{patient.name}</td>
-                    <td>{patient.email}</td>
-                    <td>{patient.phone}</td>
-                    <td>{patient.address}</td>
-                    <td>{patient.dateOfBirth}</td>
-                    <td>
-                      <button onClick={() => handleEdit(patient)}>
-                        Edit
-                      </button>
-
-                      <button onClick={() => handleDelete(patient)}>
-                        Delete
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-    </main>
+          {activeSection !== "patients" && <section className="surface empty-state integration-state"><span className="empty-icon">{activeSection === "doctors" ? "D" : "A"}</span><h3>{activeLabel} module not connected</h3><p>The current backend branch exposes patient management only. Doctor and appointment list/create forms need verified API endpoints and request/response contracts before they can save or load real records.</p><button className="secondary-button" onClick={() => setActiveSection("patients")}>Return to patients</button></section>}
+          <footer className="page-footer">CarePoint <span>•</span> Patient Management System</footer>
+        </div>
+      </main>
+    </div>
   );
 }
