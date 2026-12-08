@@ -20,6 +20,20 @@ export default function Home() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [patientFormOpen, setPatientFormOpen] = useState(false);
+  const [doctors, setDoctors] = useState([]);
+  const [appointments, setAppointments] = useState([]);
+  const [sectionLoading, setSectionLoading] = useState(false);
+  const [doctorFormOpen, setDoctorFormOpen] = useState(false);
+  const [appointmentFormOpen, setAppointmentFormOpen] = useState(false);
+  const [formMessage, setFormMessage] = useState("");
+  const [doctorDraft, setDoctorDraft] = useState({
+    firstName: "", lastName: "", qualification: "", specialization: "",
+    email: "", phone: "", yearsOfExperience: "0", consultationFee: "0", languages: ""
+  });
+  const [appointmentDraft, setAppointmentDraft] = useState({
+    patientId: "", doctorId: "", startAt: "", endAt: "",
+    reasonForVisit: "", appointmentType: "IN_PERSON"
+  });
 
   const normalizedSearch = searchTerm.trim().toLowerCase();
   const filteredPatients = patients.filter((patient) =>
@@ -55,6 +69,50 @@ export default function Home() {
     fetchPatients(controller.signal);
     return () => controller.abort();
   }, [fetchPatients]);
+  const fetchDoctors = useCallback(async (signal) => {
+    const token = sessionStorage.getItem("token");
+    if (!token) { router.replace("/login"); return; }
+    setSectionLoading(true);
+    setError("");
+    try {
+      const data = await apiRequest(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/doctors`, {
+        method: "GET", token, signal
+      });
+      if (!Array.isArray(data)) throw new Error("Unexpected doctor data received.");
+      setDoctors(data);
+    } catch (err) {
+      if (err.name !== "AbortError") setError(err.message || "Failed to fetch doctors.");
+    } finally {
+      if (!signal?.aborted) setSectionLoading(false);
+    }
+  }, [router]);
+
+  const fetchAppointments = useCallback(async (signal) => {
+    const token = sessionStorage.getItem("token");
+    if (!token) { router.replace("/login"); return; }
+    setSectionLoading(true);
+    setError("");
+    try {
+      const data = await apiRequest(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/appointments`, {
+        method: "GET", token, signal
+      });
+      if (!Array.isArray(data)) throw new Error("Unexpected appointment data received.");
+      setAppointments(data);
+    } catch (err) {
+      if (err.name !== "AbortError") setError(err.message || "Failed to fetch appointments.");
+    } finally {
+      if (!signal?.aborted) setSectionLoading(false);
+    }
+  }, [router]);
+
+  useEffect(() => {
+    if (activeSection === "patients") return;
+    const controller = new AbortController();
+    if (activeSection === "doctors") fetchDoctors(controller.signal);
+    if (activeSection === "appointments") fetchAppointments(controller.signal);
+    return () => controller.abort();
+  }, [activeSection, fetchDoctors, fetchAppointments]);
+
 
   function handlePatientSaved() {
     setSelectedPatient(null);
@@ -98,6 +156,65 @@ export default function Home() {
   function closePatientForm() {
     setSelectedPatient(null);
     setPatientFormOpen(false);
+  }
+
+  async function handleCreateDoctor(event) {
+    event.preventDefault();
+    setError("");
+    setFormMessage("");
+    const token = sessionStorage.getItem("token");
+    if (!token) { router.replace("/login"); return; }
+    try {
+      await apiRequest(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/doctors`, {
+        method: "POST",
+        token,
+        body: {
+          firstName: doctorDraft.firstName.trim(),
+          lastName: doctorDraft.lastName.trim(),
+          qualification: doctorDraft.qualification.trim(),
+          specialization: doctorDraft.specialization.trim(),
+          email: doctorDraft.email.trim() || null,
+          phone: doctorDraft.phone.trim(),
+          yearsOfExperience: Number(doctorDraft.yearsOfExperience),
+          consultationFee: Number(doctorDraft.consultationFee),
+          languages: doctorDraft.languages.split(",").map(value => value.trim()).filter(Boolean)
+        }
+      });
+      setDoctorDraft({ firstName: "", lastName: "", qualification: "", specialization: "", email: "", phone: "", yearsOfExperience: "0", consultationFee: "0", languages: "" });
+      setDoctorFormOpen(false);
+      setFormMessage("Doctor registered successfully.");
+      await fetchDoctors(undefined);
+    } catch (err) {
+      setError(err.message || "Unable to register doctor.");
+    }
+  }
+
+  async function handleCreateAppointment(event) {
+    event.preventDefault();
+    setError("");
+    setFormMessage("");
+    const token = sessionStorage.getItem("token");
+    if (!token) { router.replace("/login"); return; }
+    try {
+      await apiRequest(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/appointments`, {
+        method: "POST",
+        token,
+        body: {
+          patientId: appointmentDraft.patientId,
+          doctorId: appointmentDraft.doctorId,
+          startAt: appointmentDraft.startAt,
+          endAt: appointmentDraft.endAt,
+          reasonForVisit: appointmentDraft.reasonForVisit.trim(),
+          appointmentType: appointmentDraft.appointmentType
+        }
+      });
+      setAppointmentDraft({ patientId: "", doctorId: "", startAt: "", endAt: "", reasonForVisit: "", appointmentType: "IN_PERSON" });
+      setAppointmentFormOpen(false);
+      setFormMessage("Appointment booked successfully.");
+      await fetchAppointments(undefined);
+    } catch (err) {
+      setError(err.message || "Unable to book appointment.");
+    }
   }
 
   function handleLogout() {
@@ -178,7 +295,73 @@ export default function Home() {
             <div className="page-heading"><div><p className="eyebrow">WORKSPACE</p><h1>{activeLabel}</h1><p className="page-subtitle">Manage {activeLabel.toLowerCase()} in your clinic.</p></div></div>
           )}
 
-          {activeSection !== "patients" && <section className="surface empty-state integration-state"><span className="empty-icon">{activeSection === "doctors" ? "D" : "A"}</span><h3>{activeLabel} module not connected</h3><p>The current backend branch exposes patient management only. Doctor and appointment list/create forms need verified API endpoints and request/response contracts before they can save or load real records.</p><button className="secondary-button" onClick={() => setActiveSection("patients")}>Return to patients</button></section>}
+          {activeSection === "doctors" && (
+            <>
+              <div className="page-heading">
+                <div><p className="eyebrow">CLINICAL TEAM</p><h1>Doctors</h1><p className="page-subtitle">Manage doctors registered with your clinic.</p></div>
+                {!doctorFormOpen && <button className="primary-button" onClick={() => { setDoctorFormOpen(true); setFormMessage(""); }}><span>＋</span> Add doctor</button>}
+              </div>
+              {error && <p className="alert-error" role="alert">{error}</p>}
+              {formMessage && <p className="success-message" role="status">{formMessage}</p>}
+              {doctorFormOpen ? (
+                <section className="surface form-surface">
+                  <div className="surface-heading"><div><h2>Register a doctor</h2><p>Doctor details are saved to the clinic database.</p></div><button className="text-button" type="button" onClick={() => setDoctorFormOpen(false)}>Cancel</button></div>
+                  <form className="form-grid" onSubmit={handleCreateDoctor}>
+                    <label>First name<input required maxLength="100" value={doctorDraft.firstName} onChange={e => setDoctorDraft(v => ({...v, firstName:e.target.value}))} /></label>
+                    <label>Last name<input required maxLength="100" value={doctorDraft.lastName} onChange={e => setDoctorDraft(v => ({...v, lastName:e.target.value}))} /></label>
+                    <label>Qualification<input required maxLength="150" placeholder="MBBS, MD" value={doctorDraft.qualification} onChange={e => setDoctorDraft(v => ({...v, qualification:e.target.value}))} /></label>
+                    <label>Specialization<input required maxLength="100" placeholder="Cardiology" value={doctorDraft.specialization} onChange={e => setDoctorDraft(v => ({...v, specialization:e.target.value}))} /></label>
+                    <label>Email (optional)<input type="email" value={doctorDraft.email} onChange={e => setDoctorDraft(v => ({...v, email:e.target.value}))} /></label>
+                    <label>Phone<input required type="tel" maxLength="30" value={doctorDraft.phone} onChange={e => setDoctorDraft(v => ({...v, phone:e.target.value}))} /></label>
+                    <label>Years of experience<input required type="number" min="0" value={doctorDraft.yearsOfExperience} onChange={e => setDoctorDraft(v => ({...v, yearsOfExperience:e.target.value}))} /></label>
+                    <label>Consultation fee<input required type="number" min="0" step="0.01" value={doctorDraft.consultationFee} onChange={e => setDoctorDraft(v => ({...v, consultationFee:e.target.value}))} /></label>
+                    <label className="form-wide">Languages (comma-separated)<input placeholder="English, Tamil, Hindi" value={doctorDraft.languages} onChange={e => setDoctorDraft(v => ({...v, languages:e.target.value}))} /></label>
+                    <button className="primary-button" type="submit">Save doctor</button>
+                  </form>
+                </section>
+              ) : (
+                <section className="surface">
+                  <div className="list-toolbar"><div><h2>Doctor directory</h2><p>{doctors.length} {doctors.length === 1 ? "doctor" : "doctors"} registered</p></div></div>
+                  {sectionLoading ? <p className="empty-inline">Loading doctors…</p> : doctors.length === 0 ? <div className="empty-state"><span className="empty-icon">D</span><h3>No doctors registered</h3><p>Add a doctor to make them available for appointment booking.</p><button className="primary-button" onClick={() => setDoctorFormOpen(true)}>Add doctor</button></div> : (
+                    <div className="table-wrapper"><table><thead><tr><th>Doctor</th><th>Specialization</th><th>Phone</th><th>Experience</th><th>Consultation fee</th><th>Status</th></tr></thead><tbody>{doctors.map(doctor => <tr key={doctor.id}><td><div className="patient-cell"><span className="patient-avatar">{doctor.firstName?.[0]?.toUpperCase() || "D"}</span><div><strong>Dr. {doctor.firstName} {doctor.lastName}</strong><small>{doctor.qualification}{doctor.email ? ` · ${doctor.email}` : ""}</small></div></div></td><td>{doctor.specialization}</td><td>{doctor.phone}</td><td>{doctor.yearsOfExperience} years</td><td>{Number(doctor.consultationFee).toLocaleString(undefined,{style:"currency",currency:"INR"})}</td><td>{doctor.active ? "Active" : "Inactive"}</td></tr>)}</tbody></table></div>
+                  )}
+                </section>
+              )}
+            </>
+          )}
+
+          {activeSection === "appointments" && (
+            <>
+              <div className="page-heading">
+                <div><p className="eyebrow">SCHEDULING</p><h1>Appointments</h1><p className="page-subtitle">Book and review appointments for your patients.</p></div>
+                {!appointmentFormOpen && <button className="primary-button" onClick={() => { setAppointmentFormOpen(true); setFormMessage(""); }}><span>＋</span> Book appointment</button>}
+              </div>
+              {error && <p className="alert-error" role="alert">{error}</p>}
+              {formMessage && <p className="success-message" role="status">{formMessage}</p>}
+              {appointmentFormOpen ? (
+                <section className="surface form-surface">
+                  <div className="surface-heading"><div><h2>Book an appointment</h2><p>Select an existing patient and an active doctor.</p></div><button className="text-button" type="button" onClick={() => setAppointmentFormOpen(false)}>Cancel</button></div>
+                  <form className="form-grid" onSubmit={handleCreateAppointment}>
+                    <label>Patient<select required value={appointmentDraft.patientId} onChange={e => setAppointmentDraft(v => ({...v, patientId:e.target.value}))}><option value="">Select patient</option>{patients.map(patient => <option key={patient.id} value={patient.id}>{patient.firstName} {patient.lastName} · {patient.email}</option>)}</select></label>
+                    <label>Doctor<select required value={appointmentDraft.doctorId} onChange={e => setAppointmentDraft(v => ({...v, doctorId:e.target.value}))}><option value="">Select doctor</option>{doctors.filter(doctor => doctor.active).map(doctor => <option key={doctor.id} value={doctor.id}>Dr. {doctor.firstName} {doctor.lastName} · {doctor.specialization}</option>)}</select></label>
+                    <label>Start date and time<input required type="datetime-local" value={appointmentDraft.startAt} onChange={e => setAppointmentDraft(v => ({...v, startAt:e.target.value}))} /></label>
+                    <label>End date and time<input required type="datetime-local" min={appointmentDraft.startAt || undefined} value={appointmentDraft.endAt} onChange={e => setAppointmentDraft(v => ({...v, endAt:e.target.value}))} /></label>
+                    <label>Appointment type<select value={appointmentDraft.appointmentType} onChange={e => setAppointmentDraft(v => ({...v, appointmentType:e.target.value}))}><option value="IN_PERSON">In person</option><option value="TELECONSULTATION">Teleconsultation</option></select></label>
+                    <label className="form-wide">Reason for visit<textarea rows="3" maxLength="1000" value={appointmentDraft.reasonForVisit} onChange={e => setAppointmentDraft(v => ({...v, reasonForVisit:e.target.value}))} /></label>
+                    <button className="primary-button" type="submit" disabled={!patients.length || !doctors.some(doctor => doctor.active)}>Book appointment</button>
+                    {(!patients.length || !doctors.some(doctor => doctor.active)) && <p className="form-hint">Register at least one patient and one active doctor before booking.</p>}
+                  </form>
+                </section>
+              ) : (
+                <section className="surface">
+                  <div className="list-toolbar"><div><h2>Appointment schedule</h2><p>{appointments.length} {appointments.length === 1 ? "appointment" : "appointments"} recorded</p></div></div>
+                  {sectionLoading ? <p className="empty-inline">Loading appointments…</p> : appointments.length === 0 ? <div className="empty-state"><span className="empty-icon">A</span><h3>No appointments yet</h3><p>Appointments will appear here after they are booked.</p><button className="primary-button" onClick={() => setAppointmentFormOpen(true)}>Book appointment</button></div> : (
+                    <div className="table-wrapper"><table><thead><tr><th>Patient</th><th>Doctor</th><th>Date and time</th><th>Type</th><th>Status</th><th>Reason</th></tr></thead><tbody>{appointments.map(appointment => <tr key={appointment.id}><td>{appointment.patientName}</td><td><strong>Dr. {appointment.doctorName}</strong><small className="table-subtext">{appointment.doctorSpecialization}</small></td><td>{new Date(appointment.startAt).toLocaleString()}<small className="table-subtext">Until {new Date(appointment.endAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</small></td><td>{appointment.appointmentType === "TELECONSULTATION" ? "Teleconsultation" : "In person"}</td><td>{appointment.status}</td><td>{appointment.reasonForVisit || "—"}</td></tr>)}</tbody></table></div>
+                  )}
+                </section>
+              )}
+            </>
+          )}
           <footer className="page-footer">CarePoint <span>•</span> Patient Management System</footer>
         </div>
       </main>
