@@ -109,7 +109,10 @@ export default function Home() {
     if (activeSection === "patients") return;
     const controller = new AbortController();
     if (activeSection === "doctors") fetchDoctors(controller.signal);
-    if (activeSection === "appointments") fetchAppointments(controller.signal);
+    if (activeSection === "appointments") {
+      fetchDoctors(controller.signal);
+      fetchAppointments(controller.signal);
+    }
     return () => controller.abort();
   }, [activeSection, fetchDoctors, fetchAppointments]);
 
@@ -291,9 +294,7 @@ export default function Home() {
                 </section>
               )}
             </>
-          ) : (
-            <div className="page-heading"><div><p className="eyebrow">WORKSPACE</p><h1>{activeLabel}</h1><p className="page-subtitle">Manage {activeLabel.toLowerCase()} in your clinic.</p></div></div>
-          )}
+          ) : null}
 
           {activeSection === "doctors" && (
             <>
