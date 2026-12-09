@@ -31,6 +31,9 @@ public class Patient {
     @Column(length = 30)
     private String gender;
 
+    @Column(name = "patient_category", nullable = false, length = 30)
+    private String patientCategory = "GENERAL";
+
     @NotNull
     @Email
     @Column(unique = true, nullable = false)
