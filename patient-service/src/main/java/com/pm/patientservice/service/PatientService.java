@@ -65,6 +65,7 @@ public class PatientService {
         patient.setFirstName(request.getFirstName().trim());
         patient.setLastName(request.getLastName().trim());
         patient.setGender(request.getGender());
+        patient.setPatientCategory(request.getPatientCategory() == null || request.getPatientCategory().isBlank() ? "GENERAL" : request.getPatientCategory());
         patient.setAddress(request.getAddress());
         patient.setEmail(request.getEmail());
         patient.setPhone(request.getPhone());
