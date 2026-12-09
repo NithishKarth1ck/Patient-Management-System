@@ -329,13 +329,13 @@ export default function Home() {
             <>
               <div className="page-heading">
                 <div><p className="eyebrow">CLINICAL TEAM</p><h1>Doctors</h1><p className="page-subtitle">Manage doctors registered with your clinic.</p></div>
-                {!doctorFormOpen && <button className="primary-button" onClick={() => { setDoctorFormOpen(true); setFormMessage(""); }}><span>＋</span> Add doctor</button>}
+                {!doctorFormOpen && <button className="primary-button" onClick={() => { setSelectedDoctor(null); setDoctorDraft({firstName:"",lastName:"",qualification:"",specialization:"",email:"",phone:"",yearsOfExperience:"0",consultationFee:"0",languages:""}); setDoctorFormOpen(true); setFormMessage(""); }}><span>＋</span> Add doctor</button>}
               </div>
               {error && <p className="alert-error" role="alert">{error}</p>}
               {formMessage && <p className="success-message" role="status">{formMessage}</p>}
               {doctorFormOpen ? (
                 <section className="surface form-surface">
-                  <div className="surface-heading"><div><h2>{selectedDoctor ? "Edit doctor" : "Register a doctor"}</h2><p>Doctor details are saved to the clinic database.</p></div><button className="text-button" type="button" onClick={() => setDoctorFormOpen(false)}>Cancel</button></div>
+                  <div className="surface-heading"><div><h2>{selectedDoctor ? "Edit doctor" : "Register a doctor"}</h2><p>Doctor details are saved to the clinic database.</p></div><button className="text-button" type="button" onClick={() => {setDoctorFormOpen(false);setSelectedDoctor(null);}}>Cancel</button></div>
                   <form className="form-grid" onSubmit={handleCreateDoctor}>
                     <label>First name<input required maxLength="100" value={doctorDraft.firstName} onChange={e => setDoctorDraft(v => ({...v, firstName:e.target.value}))} /></label>
                     <label>Last name<input required maxLength="100" value={doctorDraft.lastName} onChange={e => setDoctorDraft(v => ({...v, lastName:e.target.value}))} /></label>
@@ -364,13 +364,13 @@ export default function Home() {
             <>
               <div className="page-heading">
                 <div><p className="eyebrow">SCHEDULING</p><h1>Appointments</h1><p className="page-subtitle">Book and review appointments for your patients.</p></div>
-                {!appointmentFormOpen && <button className="primary-button" onClick={() => { setAppointmentFormOpen(true); setFormMessage(""); }}><span>＋</span> Book appointment</button>}
+                {!appointmentFormOpen && <button className="primary-button" onClick={() => { setSelectedAppointment(null); setAppointmentDraft({patientId:"",doctorId:"",startAt:"",endAt:"",reasonForVisit:"",appointmentType:"IN_PERSON"}); setAppointmentFormOpen(true); setFormMessage(""); }}><span>＋</span> Book appointment</button>}
               </div>
               {error && <p className="alert-error" role="alert">{error}</p>}
               {formMessage && <p className="success-message" role="status">{formMessage}</p>}
               {appointmentFormOpen ? (
                 <section className="surface form-surface">
-                  <div className="surface-heading"><div><h2>{selectedAppointment ? "Edit appointment" : "Book an appointment"}</h2><p>Select an existing patient and an active doctor.</p></div><button className="text-button" type="button" onClick={() => setAppointmentFormOpen(false)}>Cancel</button></div>
+                  <div className="surface-heading"><div><h2>{selectedAppointment ? "Edit appointment" : "Book an appointment"}</h2><p>Select an existing patient and an active doctor.</p></div><button className="text-button" type="button" onClick={() => {setAppointmentFormOpen(false);setSelectedAppointment(null);}}>Cancel</button></div>
                   <form className="form-grid" onSubmit={handleCreateAppointment}>
                     <label>Patient<select required value={appointmentDraft.patientId} onChange={e => setAppointmentDraft(v => ({...v, patientId:e.target.value}))}><option value="">Select patient</option>{patients.map(patient => <option key={patient.id} value={patient.id}>{patient.firstName} {patient.lastName} · {patient.email}</option>)}</select></label>
                     <label>Doctor<select required value={appointmentDraft.doctorId} onChange={e => setAppointmentDraft(v => ({...v, doctorId:e.target.value}))}><option value="">Select doctor</option>{doctors.filter(doctor => doctor.active).map(doctor => <option key={doctor.id} value={doctor.id}>Dr. {doctor.firstName} {doctor.lastName} · {doctor.specialization}</option>)}</select></label>
