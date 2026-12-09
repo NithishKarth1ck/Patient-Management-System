@@ -14,6 +14,7 @@ public class PatientRequestDTO {
     @NotBlank @Size(max = 100)
     private String lastName;
     private String gender;
+    private String patientCategory = "GENERAL";
 
     @NotBlank @Email
     private String email;
