@@ -38,4 +38,22 @@ public interface AppointmentRepository extends JpaRepository<Appointment, UUID> 
     long countPatientOverlaps(@Param("patientId") UUID patientId,
                               @Param("startAt") LocalDateTime startAt,
                               @Param("endAt") LocalDateTime endAt);
+    @Query("""
+            select count(a) from Appointment a
+            where a.id <> :excludeId and a.doctor.id = :doctorId
+              and a.status <> com.pm.patientservice.model.AppointmentStatus.CANCELLED
+              and a.startAt < :endAt and a.endAt > :startAt
+            """)
+    long countDoctorOverlapsExcluding(@Param("doctorId") UUID doctorId, @Param("startAt") LocalDateTime startAt,
+                                      @Param("endAt") LocalDateTime endAt, @Param("excludeId") UUID excludeId);
+
+    @Query("""
+            select count(a) from Appointment a
+            where a.id <> :excludeId and a.patient.id = :patientId
+              and a.status <> com.pm.patientservice.model.AppointmentStatus.CANCELLED
+              and a.startAt < :endAt and a.endAt > :startAt
+            """)
+    long countPatientOverlapsExcluding(@Param("patientId") UUID patientId, @Param("startAt") LocalDateTime startAt,
+                                       @Param("endAt") LocalDateTime endAt, @Param("excludeId") UUID excludeId);
+
 }
