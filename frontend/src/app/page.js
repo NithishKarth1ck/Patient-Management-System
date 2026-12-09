@@ -24,6 +24,8 @@ export default function Home() {
   const [appointments, setAppointments] = useState([]);
   const [sectionLoading, setSectionLoading] = useState(false);
   const [doctorFormOpen, setDoctorFormOpen] = useState(false);
+  const [selectedDoctor, setSelectedDoctor] = useState(null);
+  const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [appointmentFormOpen, setAppointmentFormOpen] = useState(false);
   const [formMessage, setFormMessage] = useState("");
   const [doctorDraft, setDoctorDraft] = useState({
@@ -168,8 +170,8 @@ export default function Home() {
     const token = sessionStorage.getItem("token");
     if (!token) { router.replace("/login"); return; }
     try {
-      await apiRequest(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/doctors`, {
-        method: "POST",
+      await apiRequest(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/doctors${selectedDoctor ? `/${selectedDoctor.id}` : ""}`, {
+        method: selectedDoctor ? "PUT" : "POST",
         token,
         body: {
           firstName: doctorDraft.firstName.trim(),
@@ -185,7 +187,8 @@ export default function Home() {
       });
       setDoctorDraft({ firstName: "", lastName: "", qualification: "", specialization: "", email: "", phone: "", yearsOfExperience: "0", consultationFee: "0", languages: "" });
       setDoctorFormOpen(false);
-      setFormMessage("Doctor registered successfully.");
+      setSelectedDoctor(null);
+      setFormMessage(selectedDoctor ? "Doctor updated successfully." : "Doctor registered successfully.");
       await fetchDoctors(undefined);
     } catch (err) {
       setError(err.message || "Unable to register doctor.");
@@ -199,8 +202,8 @@ export default function Home() {
     const token = sessionStorage.getItem("token");
     if (!token) { router.replace("/login"); return; }
     try {
-      await apiRequest(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/appointments`, {
-        method: "POST",
+      await apiRequest(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/appointments${selectedAppointment ? `/${selectedAppointment.id}` : ""}`, {
+        method: selectedAppointment ? "PUT" : "POST",
         token,
         body: {
           patientId: appointmentDraft.patientId,
@@ -213,11 +216,37 @@ export default function Home() {
       });
       setAppointmentDraft({ patientId: "", doctorId: "", startAt: "", endAt: "", reasonForVisit: "", appointmentType: "IN_PERSON" });
       setAppointmentFormOpen(false);
-      setFormMessage("Appointment booked successfully.");
+      setSelectedAppointment(null);
+      setFormMessage(selectedAppointment ? "Appointment updated successfully." : "Appointment booked successfully.");
       await fetchAppointments(undefined);
     } catch (err) {
       setError(err.message || "Unable to book appointment.");
     }
+  }
+
+
+  function editDoctor(doctor) {
+    setSelectedDoctor(doctor);
+    setDoctorDraft({ firstName:doctor.firstName||"", lastName:doctor.lastName||"", qualification:doctor.qualification||"", specialization:doctor.specialization||"", email:doctor.email||"", phone:doctor.phone||"", yearsOfExperience:String(doctor.yearsOfExperience??0), consultationFee:String(doctor.consultationFee??0), languages:(doctor.languages||[]).join(", ") });
+    setDoctorFormOpen(true); setFormMessage(""); setError("");
+  }
+  async function deleteDoctor(doctor) {
+    if(!window.confirm(`Deactivate Dr. ${doctor.firstName} ${doctor.lastName}? Historical appointments will be retained.`)) return;
+    const token=sessionStorage.getItem("token");
+    try { await apiRequest(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/doctors/${doctor.id}`,{method:"DELETE",token}); setFormMessage("Doctor deactivated; history retained."); await fetchDoctors(undefined); }
+    catch(err){setError(err.message||"Unable to deactivate doctor.");}
+  }
+  function editAppointment(a) {
+    if(a.status==="CANCELLED"||a.status==="COMPLETED"){setError("Cancelled or completed appointments cannot be edited.");return;}
+    setSelectedAppointment(a);
+    setAppointmentDraft({patientId:a.patientId,doctorId:a.doctorId,startAt:a.startAt?.slice(0,16)||"",endAt:a.endAt?.slice(0,16)||"",reasonForVisit:a.reasonForVisit||"",appointmentType:a.appointmentType||"IN_PERSON"});
+    setAppointmentFormOpen(true);setFormMessage("");setError("");
+  }
+  async function cancelAppointment(a) {
+    if(!window.confirm(`Cancel appointment for ${a.patientName} with Dr. ${a.doctorName}?`)) return;
+    const token=sessionStorage.getItem("token");
+    try { await apiRequest(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/appointments/${a.id}`,{method:"DELETE",token});setFormMessage("Appointment cancelled.");await fetchAppointments(undefined); }
+    catch(err){setError(err.message||"Unable to cancel appointment.");}
   }
 
   function handleLogout() {
@@ -306,7 +335,7 @@ export default function Home() {
               {formMessage && <p className="success-message" role="status">{formMessage}</p>}
               {doctorFormOpen ? (
                 <section className="surface form-surface">
-                  <div className="surface-heading"><div><h2>Register a doctor</h2><p>Doctor details are saved to the clinic database.</p></div><button className="text-button" type="button" onClick={() => setDoctorFormOpen(false)}>Cancel</button></div>
+                  <div className="surface-heading"><div><h2>{selectedDoctor ? "Edit doctor" : "Register a doctor"}</h2><p>Doctor details are saved to the clinic database.</p></div><button className="text-button" type="button" onClick={() => setDoctorFormOpen(false)}>Cancel</button></div>
                   <form className="form-grid" onSubmit={handleCreateDoctor}>
                     <label>First name<input required maxLength="100" value={doctorDraft.firstName} onChange={e => setDoctorDraft(v => ({...v, firstName:e.target.value}))} /></label>
                     <label>Last name<input required maxLength="100" value={doctorDraft.lastName} onChange={e => setDoctorDraft(v => ({...v, lastName:e.target.value}))} /></label>
@@ -317,14 +346,14 @@ export default function Home() {
                     <label>Years of experience<input required type="number" min="0" value={doctorDraft.yearsOfExperience} onChange={e => setDoctorDraft(v => ({...v, yearsOfExperience:e.target.value}))} /></label>
                     <label>Consultation fee<input required type="number" min="0" step="0.01" value={doctorDraft.consultationFee} onChange={e => setDoctorDraft(v => ({...v, consultationFee:e.target.value}))} /></label>
                     <label className="form-wide">Languages (comma-separated)<input placeholder="English, Tamil, Hindi" value={doctorDraft.languages} onChange={e => setDoctorDraft(v => ({...v, languages:e.target.value}))} /></label>
-                    <button className="primary-button" type="submit">Save doctor</button>
+                    <button className="primary-button" type="submit">{selectedDoctor ? "Update doctor" : "Save doctor"}</button>
                   </form>
                 </section>
               ) : (
                 <section className="surface">
                   <div className="list-toolbar"><div><h2>Doctor directory</h2><p>{doctors.length} {doctors.length === 1 ? "doctor" : "doctors"} registered</p></div></div>
                   {sectionLoading ? <p className="empty-inline">Loading doctors…</p> : doctors.length === 0 ? <div className="empty-state"><span className="empty-icon">D</span><h3>No doctors registered</h3><p>Add a doctor to make them available for appointment booking.</p><button className="primary-button" onClick={() => setDoctorFormOpen(true)}>Add doctor</button></div> : (
-                    <div className="table-wrapper"><table><thead><tr><th>Doctor</th><th>Specialization</th><th>Phone</th><th>Experience</th><th>Consultation fee</th><th>Status</th></tr></thead><tbody>{doctors.map(doctor => <tr key={doctor.id}><td><div className="patient-cell"><span className="patient-avatar">{doctor.firstName?.[0]?.toUpperCase() || "D"}</span><div><strong>Dr. {doctor.firstName} {doctor.lastName}</strong><small>{doctor.qualification}{doctor.email ? ` · ${doctor.email}` : ""}</small></div></div></td><td>{doctor.specialization}</td><td>{doctor.phone}</td><td>{doctor.yearsOfExperience} years</td><td>{Number(doctor.consultationFee).toLocaleString(undefined,{style:"currency",currency:"INR"})}</td><td>{doctor.active ? "Active" : "Inactive"}</td></tr>)}</tbody></table></div>
+                    <div className="table-wrapper"><table><thead><tr><th>Doctor</th><th>Specialization</th><th>Phone</th><th>Experience</th><th>Consultation fee</th><th>Status</th><th>Actions</th></tr></thead><tbody>{doctors.map(doctor => <tr key={doctor.id}><td><div className="patient-cell"><span className="patient-avatar">{doctor.firstName?.[0]?.toUpperCase() || "D"}</span><div><strong>Dr. {doctor.firstName} {doctor.lastName}</strong><small>{doctor.qualification}{doctor.email ? ` · ${doctor.email}` : ""}</small></div></div></td><td>{doctor.specialization}</td><td>{doctor.phone}</td><td>{doctor.yearsOfExperience} years</td><td>{Number(doctor.consultationFee).toLocaleString(undefined,{style:"currency",currency:"INR"})}</td><td>{doctor.active ? "Active" : "Inactive"}</td><td className="row-actions"><button className="small-button" onClick={() => editDoctor(doctor)} disabled={!doctor.active}>Edit</button><button className="small-button danger-button" onClick={() => deleteDoctor(doctor)} disabled={!doctor.active}>Delete</button></td></tr>)}</tbody></table></div>
                   )}
                 </section>
               )}
@@ -341,7 +370,7 @@ export default function Home() {
               {formMessage && <p className="success-message" role="status">{formMessage}</p>}
               {appointmentFormOpen ? (
                 <section className="surface form-surface">
-                  <div className="surface-heading"><div><h2>Book an appointment</h2><p>Select an existing patient and an active doctor.</p></div><button className="text-button" type="button" onClick={() => setAppointmentFormOpen(false)}>Cancel</button></div>
+                  <div className="surface-heading"><div><h2>{selectedAppointment ? "Edit appointment" : "Book an appointment"}</h2><p>Select an existing patient and an active doctor.</p></div><button className="text-button" type="button" onClick={() => setAppointmentFormOpen(false)}>Cancel</button></div>
                   <form className="form-grid" onSubmit={handleCreateAppointment}>
                     <label>Patient<select required value={appointmentDraft.patientId} onChange={e => setAppointmentDraft(v => ({...v, patientId:e.target.value}))}><option value="">Select patient</option>{patients.map(patient => <option key={patient.id} value={patient.id}>{patient.firstName} {patient.lastName} · {patient.email}</option>)}</select></label>
                     <label>Doctor<select required value={appointmentDraft.doctorId} onChange={e => setAppointmentDraft(v => ({...v, doctorId:e.target.value}))}><option value="">Select doctor</option>{doctors.filter(doctor => doctor.active).map(doctor => <option key={doctor.id} value={doctor.id}>Dr. {doctor.firstName} {doctor.lastName} · {doctor.specialization}</option>)}</select></label>
@@ -349,7 +378,7 @@ export default function Home() {
                     <label>End date and time<input required type="datetime-local" min={appointmentDraft.startAt || undefined} value={appointmentDraft.endAt} onChange={e => setAppointmentDraft(v => ({...v, endAt:e.target.value}))} /></label>
                     <label>Appointment type<select value={appointmentDraft.appointmentType} onChange={e => setAppointmentDraft(v => ({...v, appointmentType:e.target.value}))}><option value="IN_PERSON">In person</option><option value="TELECONSULTATION">Teleconsultation</option></select></label>
                     <label className="form-wide">Reason for visit<textarea rows="3" maxLength="1000" value={appointmentDraft.reasonForVisit} onChange={e => setAppointmentDraft(v => ({...v, reasonForVisit:e.target.value}))} /></label>
-                    <button className="primary-button" type="submit" disabled={!patients.length || !doctors.some(doctor => doctor.active)}>Book appointment</button>
+                    <button className="primary-button" type="submit" disabled={!patients.length || !doctors.some(doctor => doctor.active)}>{selectedAppointment ? "Update appointment" : "Book appointment"}</button>
                     {(!patients.length || !doctors.some(doctor => doctor.active)) && <p className="form-hint">Register at least one patient and one active doctor before booking.</p>}
                   </form>
                 </section>
@@ -357,7 +386,7 @@ export default function Home() {
                 <section className="surface">
                   <div className="list-toolbar"><div><h2>Appointment schedule</h2><p>{appointments.length} {appointments.length === 1 ? "appointment" : "appointments"} recorded</p></div></div>
                   {sectionLoading ? <p className="empty-inline">Loading appointments…</p> : appointments.length === 0 ? <div className="empty-state"><span className="empty-icon">A</span><h3>No appointments yet</h3><p>Appointments will appear here after they are booked.</p><button className="primary-button" onClick={() => setAppointmentFormOpen(true)}>Book appointment</button></div> : (
-                    <div className="table-wrapper"><table><thead><tr><th>Patient</th><th>Doctor</th><th>Date and time</th><th>Type</th><th>Status</th><th>Reason</th></tr></thead><tbody>{appointments.map(appointment => <tr key={appointment.id}><td>{appointment.patientName}</td><td><strong>Dr. {appointment.doctorName}</strong><small className="table-subtext">{appointment.doctorSpecialization}</small></td><td>{new Date(appointment.startAt).toLocaleString()}<small className="table-subtext">Until {new Date(appointment.endAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</small></td><td>{appointment.appointmentType === "TELECONSULTATION" ? "Teleconsultation" : "In person"}</td><td>{appointment.status}</td><td>{appointment.reasonForVisit || "—"}</td></tr>)}</tbody></table></div>
+                    <div className="table-wrapper"><table><thead><tr><th>Patient</th><th>Doctor</th><th>Date and time</th><th>Type</th><th>Status</th><th>Reason</th><th>Actions</th></tr></thead><tbody>{appointments.map(appointment => <tr key={appointment.id}><td>{appointment.patientName}</td><td><strong>Dr. {appointment.doctorName}</strong><small className="table-subtext">{appointment.doctorSpecialization}</small></td><td>{new Date(appointment.startAt).toLocaleString()}<small className="table-subtext">Until {new Date(appointment.endAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</small></td><td>{appointment.appointmentType === "TELECONSULTATION" ? "Teleconsultation" : "In person"}</td><td>{appointment.status}</td><td>{appointment.reasonForVisit || "—"}</td><td className="row-actions"><button className="small-button" onClick={() => editAppointment(appointment)} disabled={appointment.status!=="BOOKED"}>Edit</button><button className="small-button danger-button" onClick={() => cancelAppointment(appointment)} disabled={appointment.status!=="BOOKED"}>Delete</button></td></tr>)}</tbody></table></div>
                   )}
                 </section>
               )}
