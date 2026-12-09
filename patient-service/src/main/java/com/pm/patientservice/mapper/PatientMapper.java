@@ -12,6 +12,7 @@ public class PatientMapper {
         dto.setFirstName(patient.getFirstName());
         dto.setLastName(patient.getLastName());
         dto.setGender(patient.getGender());
+        dto.setPatientCategory(patient.getPatientCategory());
         dto.setAddress(patient.getAddress());
         dto.setEmail(patient.getEmail());
         dto.setPhone(patient.getPhone());
