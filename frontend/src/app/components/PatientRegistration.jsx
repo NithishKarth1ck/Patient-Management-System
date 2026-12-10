@@ -156,7 +156,6 @@ export default function PatientRegistration({onPatientSaved,onCancelEdit,selecte
         onChange={(event) => change("dateOfBirth", event.target.value)}
       />
     </label>
-    </label>
     <fieldset className="choice-field">
     <legend>Sex</legend>
     <div className="choice-row">{["Female","Male","Other"].map(v=>
@@ -171,7 +170,6 @@ export default function PatientRegistration({onPatientSaved,onCancelEdit,selecte
         onChange={(event) => change("address", event.target.value)}
         placeholder="Street, locality, city"
       />
-    </label>
     </label>
     <fieldset className="choice-field field-span-two">
     <legend>Patient category</legend>
@@ -197,7 +195,6 @@ export default function PatientRegistration({onPatientSaved,onCancelEdit,selecte
         value={form.emergencyContactPhone || ""}
         onChange={(event) => change("emergencyContactPhone", event.target.value)}
       />
-    </label>
     </label>
     <label>Relationship<input value={form.emergencyContactRelation||""} onChange={e=>change("emergencyContactRelation",e.target.value)}/>
     </label>
