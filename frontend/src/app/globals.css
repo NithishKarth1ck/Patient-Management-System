@@ -135,3 +135,34 @@ tbody tr:hover { background: #fcfcff; } tbody tr:last-child td { border-bottom: 
  .patient-form-intro { align-items:flex-start; flex-direction:column; }
  .choice-button { flex:1; padding:10px 12px; }
 }
+
+
+/* Cohesive clinic dashboard polish */
+:root { --primary:#1769c2; --primary-dark:#12549b; --danger:#a52332; --background:#f4f7fb; --text:#172b4d; }
+.sidebar { background:#173653; color:#eaf2fb; border-right:0; }
+.brand strong { color:#fff; font-size:15px; }
+.brand small,.sidebar-caption { color:#a9c1d8; }
+.nav-item { color:#c8d8e8; }
+.nav-item:hover { background:#234968; color:#fff; }
+.nav-item.active { background:#1769c2; color:#fff; }
+.nav-count { background:rgba(255,255,255,.16); color:#fff; }
+.sidebar-bottom { border-color:rgba(255,255,255,.16); }
+.profile-mini strong { color:#fff; }
+.profile-mini small,.logout-button { color:#b8cadd; }
+.avatar { background:#d8eaff; color:#1769c2; }
+.primary-button { background:#1769c2; box-shadow:0 3px 8px rgba(23,105,194,.14); }
+.primary-button:hover { background:#12549b; }
+.surface { border-radius:10px; box-shadow:0 4px 18px rgba(20,45,75,.045); }
+.status-badge { display:inline-block; border-radius:6px; padding:4px 9px; font-size:11px; font-weight:700; white-space:nowrap; }
+.status-active,.status-completed { color:#17633d; background:#d9f5e6; }
+.status-inactive,.status-cancelled { color:#667085; background:#e9edf2; }
+.status-scheduled { color:#175a9e; background:#dceeff; }
+.confirm-backdrop { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:20px; background:rgba(13,29,49,.48); }
+.confirm-dialog { width:min(100%,440px); background:#fff; border:1px solid #e4eaf1; border-radius:14px; padding:28px; box-shadow:0 24px 70px rgba(10,28,50,.25); text-align:center; }
+.confirm-symbol { display:grid; place-items:center; width:46px; height:46px; margin:0 auto 14px; border-radius:50%; color:#a52332; background:#fff0f1; font-size:25px; font-weight:700; }
+.confirm-dialog h2 { color:#172b4d; font-size:19px; margin-bottom:9px; }
+.confirm-dialog p { color:#667085; font-size:13px; line-height:1.65; }
+.confirm-actions { display:flex; justify-content:center; flex-wrap:wrap; gap:10px; margin-top:24px; }
+.confirm-actions .secondary-button { background:#edf2f7; color:#344054; }
+.confirm-danger { margin:0!important; padding:10px 15px!important; }
+@media(max-width:640px) { .confirm-dialog { padding:22px 18px; } }
