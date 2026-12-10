@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/patientAPI";
-import PatientRegistration from "@/app/components/PatientRegistration";
+import PatientRegistration from "@/app/components/PatientRegistration";\nimport DashboardSidebar from "@/app/components/DashboardSidebar";\nimport ConfirmationDialog from "@/app/components/ConfirmationDialog";
 
 const sections = [
   { id: "patients", label: "Patients", icon: "P" },
@@ -400,45 +400,18 @@ export default function Home() {
 
   return (
     <div className="app-shell">
-    <aside className="sidebar">
-    <div className="brand">
-    <span className="brand-mark">+</span>
-    <div>
-    <strong>CarePoint</strong>
-    <small>Patient management</small>
-    </div>
-    </div>
-    <p className="sidebar-caption">WORKSPACE</p>
-    <nav className="sidebar-nav" aria-label="Management sections">
-          {sections.map((section) => (
-            <button
-              key={section.id}
-              type="button"
-              className={activeSection === section.id ? "nav-item active" : "nav-item"}
-              onClick={() => {
-                setActiveSection(section.id);
-                setPatientFormOpen(false);
-                setSelectedPatient(null);
-                setError("");
-              }}
-            >
-    <span className="nav-icon" aria-hidden="true">{section.icon}</span>
-    <span>{section.label}</span>
-              {section.id === "patients" && <span className="nav-count">{patients.length}</span>}
-            </button>
-          ))}
-        </nav>
-    <div className="sidebar-bottom">
-    <div className="profile-mini">
-    <span className="avatar">U</span>
-    <div>
-    <strong>Workspace</strong>
-    <small>Administrator</small>
-    </div>
-    </div>
-    <button className="logout-button" onClick={handleLogout}>Sign out</button>
-    </div>
-    </aside>
+    <DashboardSidebar
+      sections={sections}
+      activeSection={activeSection}
+      patientsCount={patients.length}
+      onNavigate={(sectionId) => {
+        setActiveSection(sectionId);
+        setPatientFormOpen(false);
+        setSelectedPatient(null);
+        setError("");
+      }}
+      onLogout={handleLogout}
+    />
     <main className="main-area">
     <header className="topbar">
     <span className="breadcrumb">Workspace <span>/</span> {activeLabel}</span>
@@ -739,19 +712,15 @@ export default function Home() {
             </>
           )}
           <footer className="page-footer">CarePoint <span>•</span> Patient Management System</footer>
-        {confirmDialog && (
-          <div className="confirm-backdrop" role="presentation" onClick={() => setConfirmDialog(null)}>
-    <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" onClick={event => event.stopPropagation()}>
-    <span className="confirm-symbol">!</span>
-    <h2 id="confirm-title">{confirmDialog.title}</h2>
-    <p id="confirm-message">{confirmDialog.message}</p>
-    <div className="confirm-actions">
-    <button className="secondary-button" type="button" onClick={() => setConfirmDialog(null)}>Keep record</button>
-    <button className="small-button danger-button confirm-danger" type="button" onClick={async () => { const action = confirmDialog.onConfirm; setConfirmDialog(null); await action(); }}>{confirmDialog.confirmLabel}</button>
-    </div>
-    </section>
-    </div>
-        )}
+        <ConfirmationDialog
+          dialog={confirmDialog}
+          onClose={() => setConfirmDialog(null)}
+          onConfirm={async () => {
+            const action = confirmDialog?.onConfirm;
+            setConfirmDialog(null);
+            await action?.();
+          }}
+        />
         </div>
     </main>
     </div>
