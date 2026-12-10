@@ -268,14 +268,16 @@ export default function Home() {
 
   return (
     <div className="app-shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <span className="brand-mark">+</span>
-          <div><strong>CarePoint</strong><small>Patient management</small></div>
-        </div>
-
-        <p className="sidebar-caption">WORKSPACE</p>
-        <nav className="sidebar-nav" aria-label="Management sections">
+    <aside className="sidebar">
+    <div className="brand">
+    <span className="brand-mark">+</span>
+    <div>
+    <strong>CarePoint</strong>
+    <small>Patient management</small>
+    </div>
+    </div>
+    <p className="sidebar-caption">WORKSPACE</p>
+    <nav className="sidebar-nav" aria-label="Management sections">
           {sections.map((section) => (
             <button
               key={section.id}
@@ -288,45 +290,102 @@ export default function Home() {
                 setError("");
               }}
             >
-              <span className="nav-icon" aria-hidden="true">{section.icon}</span>
-              <span>{section.label}</span>
+    <span className="nav-icon" aria-hidden="true">{section.icon}</span>
+    <span>{section.label}</span>
               {section.id === "patients" && <span className="nav-count">{patients.length}</span>}
             </button>
           ))}
         </nav>
-
-        <div className="sidebar-bottom">
-          <div className="profile-mini"><span className="avatar">U</span><div><strong>Workspace</strong><small>Administrator</small></div></div>
-          <button className="logout-button" onClick={handleLogout}>Sign out</button>
-        </div>
-      </aside>
-
-      <main className="main-area">
-        <header className="topbar">
-          <span className="breadcrumb">Workspace <span>/</span> {activeLabel}</span>
-          <span className="status-pill"><span /> Local environment</span>
-        </header>
-
-        <div className="content-area">
+    <div className="sidebar-bottom">
+    <div className="profile-mini">
+    <span className="avatar">U</span>
+    <div>
+    <strong>Workspace</strong>
+    <small>Administrator</small>
+    </div>
+    </div>
+    <button className="logout-button" onClick={handleLogout}>Sign out</button>
+    </div>
+    </aside>
+    <main className="main-area">
+    <header className="topbar">
+    <span className="breadcrumb">Workspace <span>/</span> {activeLabel}</span>
+    <span className="status-pill">
+    <span /> Local environment</span>
+    </header>
+    <div className="content-area">
           {activeSection === "patients" ? (
             <>
-              <div className="page-heading">
-                <div><p className="eyebrow">DIRECTORY</p><h1>Patients</h1><p className="page-subtitle">Manage patient records and personal information.</p></div>
-                {!patientFormOpen && <button className="primary-button" onClick={openNewPatientForm}><span>＋</span> Add patient</button>}
+    <div className="page-heading">
+    <div>
+    <p className="eyebrow">DIRECTORY</p>
+    <h1>Patients</h1>
+    <p className="page-subtitle">Manage patient records and personal information.</p>
+    </div>
+                {!patientFormOpen && <button className="primary-button" onClick={openNewPatientForm}>
+    <span>＋</span> Add patient</button>}
               </div>
 
               {error && <p className="alert-error" role="alert">{error}</p>}
 
               {patientFormOpen ? (
                 <section className="surface form-surface">
-                  <div className="surface-heading"><div><h2>{selectedPatient ? "Edit patient" : "Add a patient"}</h2><p>{selectedPatient ? "Update the details below." : "Enter the details to create a patient record."}</p></div><button className="text-button" type="button" onClick={closePatientForm}>Cancel</button></div>
-                  <PatientRegistration selectedPatient={selectedPatient} onPatientSaved={handlePatientSaved} onCancelEdit={closePatientForm} />
-                </section>
+    <div className="surface-heading">
+    <div>
+    <h2>{selectedPatient ? "Edit patient" : "Add a patient"}</h2>
+    <p>{selectedPatient ? "Update the details below." : "Enter the details to create a patient record."}</p>
+    </div>
+    <button className="text-button" type="button" onClick={closePatientForm}>Cancel</button>
+    </div>
+    <PatientRegistration selectedPatient={selectedPatient} onPatientSaved={handlePatientSaved} onCancelEdit={closePatientForm} />
+    </section>
               ) : (
                 <section className="surface">
-                  <div className="list-toolbar"><div><h2>Patient records</h2><p>{patients.length} {patients.length === 1 ? "record" : "records"} in your directory</p></div><input className="search-input" type="search" placeholder="Search name or email…" aria-label="Search patients by name or email" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} /></div>
-                  {patients.length === 0 ? <div className="empty-state"><span className="empty-icon">P</span><h3>No patients yet</h3><p>Add your first patient to get started.</p><button className="primary-button" onClick={openNewPatientForm}>Add patient</button></div> : filteredPatients.length === 0 ? <p className="empty-inline">No patients match your search.</p> : (
-                    <div className="table-wrapper"><table><thead><tr><th>Patient</th><th>Phone</th><th>Address</th><th>Date of birth</th><th className="actions-heading">Actions</th></tr></thead><tbody>{filteredPatients.map((patient) => <tr key={patient.id}><td><div className="patient-cell"><span className="patient-avatar">{(`${patient.firstName || ""} ${patient.lastName || ""}`).trim().charAt(0).toUpperCase()}</span><div><strong>{patient.firstName} {patient.lastName}</strong><small>{patient.email}</small></div></div></td><td>{patient.phone || "—"}</td><td>{patient.address || "—"}</td><td>{patient.dateOfBirth || "—"}</td><td className="row-actions"><button className="small-button" onClick={() => handleEdit(patient)}>Edit</button><button className="small-button danger-button" onClick={() => handleDelete(patient)}>Delete</button></td></tr>)}</tbody></table></div>
+    <div className="list-toolbar">
+    <div>
+    <h2>Patient records</h2>
+    <p>{patients.length} {patients.length === 1 ? "record" : "records"} in your directory</p>
+    </div>
+    <input className="search-input" type="search" placeholder="Search name or email…" aria-label="Search patients by name or email" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} />
+    </div>
+                  {patients.length === 0 ? <div className="empty-state">
+    <span className="empty-icon">P</span>
+    <h3>No patients yet</h3>
+    <p>Add your first patient to get started.</p>
+    <button className="primary-button" onClick={openNewPatientForm}>Add patient</button>
+    </div> : filteredPatients.length === 0 ? <p className="empty-inline">No patients match your search.</p> : (
+                    <div className="table-wrapper">
+    <table>
+    <thead>
+    <tr>
+    <th>Patient</th>
+    <th>Phone</th>
+    <th>Address</th>
+    <th>Date of birth</th>
+    <th className="actions-heading">Actions</th>
+    </tr>
+    </thead>
+    <tbody>{filteredPatients.map((patient) =>
+    <tr key={patient.id}>
+    <td>
+    <div className="patient-cell">
+    <span className="patient-avatar">{(`${patient.firstName || ""} ${patient.lastName || ""}`).trim().charAt(0).toUpperCase()}</span>
+    <div>
+    <strong>{patient.firstName} {patient.lastName}</strong>
+    <small>{patient.email}</small>
+    </div>
+    </div>
+    </td>
+    <td>{patient.phone || "—"}</td>
+    <td>{patient.address || "—"}</td>
+    <td>{patient.dateOfBirth || "—"}</td>
+    <td className="row-actions">
+    <button className="small-button" onClick={() => handleEdit(patient)}>Edit</button>
+    <button className="small-button danger-button" onClick={() => handleDelete(patient)}>Delete</button>
+    </td>
+    </tr>)}</tbody>
+    </table>
+    </div>
                   )}
                 </section>
               )}
@@ -335,33 +394,100 @@ export default function Home() {
 
           {activeSection === "doctors" && (
             <>
-              <div className="page-heading">
-                <div><p className="eyebrow">CLINICAL TEAM</p><h1>Doctors</h1><p className="page-subtitle">Manage doctors registered with your clinic.</p></div>
-                {!doctorFormOpen && <button className="primary-button" onClick={() => { setSelectedDoctor(null); setDoctorDraft({firstName:"",lastName:"",qualification:"",specialization:"",email:"",phone:"",yearsOfExperience:"0",consultationFee:"0",languages:""}); setDoctorFormOpen(true); setFormMessage(""); }}><span>＋</span> Add doctor</button>}
+    <div className="page-heading">
+    <div>
+    <p className="eyebrow">CLINICAL TEAM</p>
+    <h1>Doctors</h1>
+    <p className="page-subtitle">Manage doctors registered with your clinic.</p>
+    </div>
+                {!doctorFormOpen && <button className="primary-button" onClick={() => { setSelectedDoctor(null); setDoctorDraft({firstName:"",lastName:"",qualification:"",specialization:"",email:"",phone:"",yearsOfExperience:"0",consultationFee:"0",languages:""}); setDoctorFormOpen(true); setFormMessage(""); }}>
+    <span>＋</span> Add doctor</button>}
               </div>
               {error && <p className="alert-error" role="alert">{error}</p>}
               {formMessage && <p className="success-message" role="status">{formMessage}</p>}
               {doctorFormOpen ? (
                 <section className="surface form-surface">
-                  <div className="surface-heading"><div><h2>{selectedDoctor ? "Edit doctor" : "Register a doctor"}</h2><p>Doctor details are saved to the clinic database.</p></div><button className="text-button" type="button" onClick={() => {setDoctorFormOpen(false);setSelectedDoctor(null);}}>Cancel</button></div>
-                  <form className="form-grid" onSubmit={handleCreateDoctor}>
-                    <label>First name<input required maxLength="100" value={doctorDraft.firstName} onChange={e => setDoctorDraft(v => ({...v, firstName:e.target.value}))} /></label>
-                    <label>Last name<input required maxLength="100" value={doctorDraft.lastName} onChange={e => setDoctorDraft(v => ({...v, lastName:e.target.value}))} /></label>
-                    <label>Qualification<input required maxLength="150" placeholder="MBBS, MD" value={doctorDraft.qualification} onChange={e => setDoctorDraft(v => ({...v, qualification:e.target.value}))} /></label>
-                    <label>Specialization<input required maxLength="100" placeholder="Cardiology" value={doctorDraft.specialization} onChange={e => setDoctorDraft(v => ({...v, specialization:e.target.value}))} /></label>
-                    <label>Email (optional)<input type="email" value={doctorDraft.email} onChange={e => setDoctorDraft(v => ({...v, email:e.target.value}))} /></label>
-                    <label>Phone<input required type="tel" maxLength="30" value={doctorDraft.phone} onChange={e => setDoctorDraft(v => ({...v, phone:e.target.value}))} /></label>
-                    <label>Years of experience<input required type="number" min="0" value={doctorDraft.yearsOfExperience} onChange={e => setDoctorDraft(v => ({...v, yearsOfExperience:e.target.value}))} /></label>
-                    <label>Consultation fee<input required type="number" min="0" step="0.01" value={doctorDraft.consultationFee} onChange={e => setDoctorDraft(v => ({...v, consultationFee:e.target.value}))} /></label>
-                    <label className="form-wide">Languages (comma-separated)<input placeholder="English, Tamil, Hindi" value={doctorDraft.languages} onChange={e => setDoctorDraft(v => ({...v, languages:e.target.value}))} /></label>
-                    <button className="primary-button" type="submit">{selectedDoctor ? "Update doctor" : "Save doctor"}</button>
-                  </form>
-                </section>
+    <div className="surface-heading">
+    <div>
+    <h2>{selectedDoctor ? "Edit doctor" : "Register a doctor"}</h2>
+    <p>Doctor details are saved to the clinic database.</p>
+    </div>
+    <button className="text-button" type="button" onClick={() => {setDoctorFormOpen(false);setSelectedDoctor(null);}}>Cancel</button>
+    </div>
+    <form className="form-grid" onSubmit={handleCreateDoctor}>
+    <label>First name<input required maxLength="100" value={doctorDraft.firstName} onChange={e => setDoctorDraft(v => ({...v, firstName:e.target.value}))} />
+    </label>
+    <label>Last name<input required maxLength="100" value={doctorDraft.lastName} onChange={e => setDoctorDraft(v => ({...v, lastName:e.target.value}))} />
+    </label>
+    <label>Qualification<input required maxLength="150" placeholder="MBBS, MD" value={doctorDraft.qualification} onChange={e => setDoctorDraft(v => ({...v, qualification:e.target.value}))} />
+    </label>
+    <label>Specialization<input required maxLength="100" placeholder="Cardiology" value={doctorDraft.specialization} onChange={e => setDoctorDraft(v => ({...v, specialization:e.target.value}))} />
+    </label>
+    <label>Email (optional)<input type="email" value={doctorDraft.email} onChange={e => setDoctorDraft(v => ({...v, email:e.target.value}))} />
+    </label>
+    <label>Phone<input required type="tel" maxLength="30" value={doctorDraft.phone} onChange={e => setDoctorDraft(v => ({...v, phone:e.target.value}))} />
+    </label>
+    <label>Years of experience<input required type="number" min="0" value={doctorDraft.yearsOfExperience} onChange={e => setDoctorDraft(v => ({...v, yearsOfExperience:e.target.value}))} />
+    </label>
+    <label>Consultation fee<input required type="number" min="0" step="0.01" value={doctorDraft.consultationFee} onChange={e => setDoctorDraft(v => ({...v, consultationFee:e.target.value}))} />
+    </label>
+    <label className="form-wide">Languages (comma-separated)<input placeholder="English, Tamil, Hindi" value={doctorDraft.languages} onChange={e => setDoctorDraft(v => ({...v, languages:e.target.value}))} />
+    </label>
+    <button className="primary-button" type="submit">{selectedDoctor ? "Update doctor" : "Save doctor"}</button>
+    </form>
+    </section>
               ) : (
                 <section className="surface">
-                  <div className="list-toolbar"><div><h2>Doctor directory</h2><p>{doctors.length} {doctors.length === 1 ? "doctor" : "doctors"} registered</p></div></div>
-                  {sectionLoading ? <p className="empty-inline">Loading doctors…</p> : doctors.length === 0 ? <div className="empty-state"><span className="empty-icon">D</span><h3>No doctors registered</h3><p>Add a doctor to make them available for appointment booking.</p><button className="primary-button" onClick={() => setDoctorFormOpen(true)}>Add doctor</button></div> : (
-                    <div className="table-wrapper"><table><thead><tr><th>Doctor</th><th>Specialization</th><th>Phone</th><th>Experience</th><th>Consultation fee</th><th>Status</th><th>Actions</th></tr></thead><tbody>{doctors.map(doctor => <tr key={doctor.id}><td><div className="patient-cell"><span className="patient-avatar">{doctor.firstName?.[0]?.toUpperCase() || "D"}</span><div><strong>Dr. {doctor.firstName} {doctor.lastName}</strong><small>{doctor.qualification}{doctor.email ? ` · ${doctor.email}` : ""}</small></div></div></td><td>{doctor.specialization}</td><td>{doctor.phone}</td><td>{doctor.yearsOfExperience} years</td><td>{Number(doctor.consultationFee).toLocaleString(undefined,{style:"currency",currency:"INR"})}</td><td><span className={`status-badge ${doctor.active ? "status-active" : "status-inactive"}`}>{doctor.active ? "Active" : "Inactive"}</span></td><td className="row-actions"><button className="small-button" onClick={() => editDoctor(doctor)} disabled={!doctor.active}>Edit</button><button className="small-button danger-button" onClick={() => deleteDoctor(doctor)} disabled={!doctor.active}>Delete</button></td></tr>)}</tbody></table></div>
+    <div className="list-toolbar">
+    <div>
+    <h2>Doctor directory</h2>
+    <p>{doctors.length} {doctors.length === 1 ? "doctor" : "doctors"} registered</p>
+    </div>
+    </div>
+                  {sectionLoading ? <p className="empty-inline">Loading doctors…</p> : doctors.length === 0 ? <div className="empty-state">
+    <span className="empty-icon">D</span>
+    <h3>No doctors registered</h3>
+    <p>Add a doctor to make them available for appointment booking.</p>
+    <button className="primary-button" onClick={() => setDoctorFormOpen(true)}>Add doctor</button>
+    </div> : (
+                    <div className="table-wrapper">
+    <table>
+    <thead>
+    <tr>
+    <th>Doctor</th>
+    <th>Specialization</th>
+    <th>Phone</th>
+    <th>Experience</th>
+    <th>Consultation fee</th>
+    <th>Status</th>
+    <th>Actions</th>
+    </tr>
+    </thead>
+    <tbody>{doctors.map(doctor =>
+    <tr key={doctor.id}>
+    <td>
+    <div className="patient-cell">
+    <span className="patient-avatar">{doctor.firstName?.[0]?.toUpperCase() || "D"}</span>
+    <div>
+    <strong>Dr. {doctor.firstName} {doctor.lastName}</strong>
+    <small>{doctor.qualification}{doctor.email ? ` · ${doctor.email}` : ""}</small>
+    </div>
+    </div>
+    </td>
+    <td>{doctor.specialization}</td>
+    <td>{doctor.phone}</td>
+    <td>{doctor.yearsOfExperience} years</td>
+    <td>{Number(doctor.consultationFee).toLocaleString(undefined,{style:"currency",currency:"INR"})}</td>
+    <td>
+    <span className={`status-badge ${doctor.active ? "status-active" : "status-inactive"}`}>{doctor.active ? "Active" : "Inactive"}</span>
+    </td>
+    <td className="row-actions">
+    <button className="small-button" onClick={() => editDoctor(doctor)} disabled={!doctor.active}>Edit</button>
+    <button className="small-button danger-button" onClick={() => deleteDoctor(doctor)} disabled={!doctor.active}>Delete</button>
+    </td>
+    </tr>)}</tbody>
+    </table>
+    </div>
                   )}
                 </section>
               )}
@@ -370,31 +496,98 @@ export default function Home() {
 
           {activeSection === "appointments" && (
             <>
-              <div className="page-heading">
-                <div><p className="eyebrow">SCHEDULING</p><h1>Appointments</h1><p className="page-subtitle">Book and review appointments for your patients.</p></div>
-                {!appointmentFormOpen && <button className="primary-button" onClick={() => { setSelectedAppointment(null); setAppointmentDraft({patientId:"",doctorId:"",startAt:"",endAt:"",reasonForVisit:"",appointmentType:"IN_PERSON"}); setAppointmentFormOpen(true); setFormMessage(""); }}><span>＋</span> Book appointment</button>}
+    <div className="page-heading">
+    <div>
+    <p className="eyebrow">SCHEDULING</p>
+    <h1>Appointments</h1>
+    <p className="page-subtitle">Book and review appointments for your patients.</p>
+    </div>
+                {!appointmentFormOpen && <button className="primary-button" onClick={() => { setSelectedAppointment(null); setAppointmentDraft({patientId:"",doctorId:"",startAt:"",endAt:"",reasonForVisit:"",appointmentType:"IN_PERSON"}); setAppointmentFormOpen(true); setFormMessage(""); }}>
+    <span>＋</span> Book appointment</button>}
               </div>
               {error && <p className="alert-error" role="alert">{error}</p>}
               {formMessage && <p className="success-message" role="status">{formMessage}</p>}
               {appointmentFormOpen ? (
                 <section className="surface form-surface">
-                  <div className="surface-heading"><div><h2>{selectedAppointment ? "Edit appointment" : "Book an appointment"}</h2><p>Select an existing patient and an active doctor.</p></div><button className="text-button" type="button" onClick={() => {setAppointmentFormOpen(false);setSelectedAppointment(null);}}>Cancel</button></div>
-                  <form className="form-grid" onSubmit={handleCreateAppointment}>
-                    <label>Patient<select required value={appointmentDraft.patientId} onChange={e => setAppointmentDraft(v => ({...v, patientId:e.target.value}))}><option value="">Select patient</option>{patients.map(patient => <option key={patient.id} value={patient.id}>{patient.firstName} {patient.lastName} · {patient.email}</option>)}</select></label>
-                    <label>Doctor<select required value={appointmentDraft.doctorId} onChange={e => setAppointmentDraft(v => ({...v, doctorId:e.target.value}))}><option value="">Select doctor</option>{doctors.filter(doctor => doctor.active).map(doctor => <option key={doctor.id} value={doctor.id}>Dr. {doctor.firstName} {doctor.lastName} · {doctor.specialization}</option>)}</select></label>
-                    <label>Start date and time<input required type="datetime-local" value={appointmentDraft.startAt} onChange={e => setAppointmentDraft(v => ({...v, startAt:e.target.value}))} /></label>
-                    <label>End date and time<input required type="datetime-local" min={appointmentDraft.startAt || undefined} value={appointmentDraft.endAt} onChange={e => setAppointmentDraft(v => ({...v, endAt:e.target.value}))} /></label>
-                    <label>Appointment type<select value={appointmentDraft.appointmentType} onChange={e => setAppointmentDraft(v => ({...v, appointmentType:e.target.value}))}><option value="IN_PERSON">In person</option><option value="TELECONSULTATION">Teleconsultation</option></select></label>
-                    <label className="form-wide">Reason for visit<textarea rows="3" maxLength="1000" value={appointmentDraft.reasonForVisit} onChange={e => setAppointmentDraft(v => ({...v, reasonForVisit:e.target.value}))} /></label>
-                    <button className="primary-button" type="submit" disabled={!patients.length || !doctors.some(doctor => doctor.active)}>{selectedAppointment ? "Update appointment" : "Book appointment"}</button>
+    <div className="surface-heading">
+    <div>
+    <h2>{selectedAppointment ? "Edit appointment" : "Book an appointment"}</h2>
+    <p>Select an existing patient and an active doctor.</p>
+    </div>
+    <button className="text-button" type="button" onClick={() => {setAppointmentFormOpen(false);setSelectedAppointment(null);}}>Cancel</button>
+    </div>
+    <form className="form-grid" onSubmit={handleCreateAppointment}>
+    <label>Patient<select required value={appointmentDraft.patientId} onChange={e => setAppointmentDraft(v => ({...v, patientId:e.target.value}))}>
+    <option value="">Select patient</option>{patients.map(patient =>
+    <option key={patient.id} value={patient.id}>{patient.firstName} {patient.lastName} · {patient.email}</option>)}</select>
+    </label>
+    <label>Doctor<select required value={appointmentDraft.doctorId} onChange={e => setAppointmentDraft(v => ({...v, doctorId:e.target.value}))}>
+    <option value="">Select doctor</option>{doctors.filter(doctor => doctor.active).map(doctor =>
+    <option key={doctor.id} value={doctor.id}>Dr. {doctor.firstName} {doctor.lastName} · {doctor.specialization}</option>)}</select>
+    </label>
+    <label>Start date and time<input required type="datetime-local" value={appointmentDraft.startAt} onChange={e => setAppointmentDraft(v => ({...v, startAt:e.target.value}))} />
+    </label>
+    <label>End date and time<input required type="datetime-local" min={appointmentDraft.startAt || undefined} value={appointmentDraft.endAt} onChange={e => setAppointmentDraft(v => ({...v, endAt:e.target.value}))} />
+    </label>
+    <label>Appointment type<select value={appointmentDraft.appointmentType} onChange={e => setAppointmentDraft(v => ({...v, appointmentType:e.target.value}))}>
+    <option value="IN_PERSON">In person</option>
+    <option value="TELECONSULTATION">Teleconsultation</option>
+    </select>
+    </label>
+    <label className="form-wide">Reason for visit<textarea rows="3" maxLength="1000" value={appointmentDraft.reasonForVisit} onChange={e => setAppointmentDraft(v => ({...v, reasonForVisit:e.target.value}))} />
+    </label>
+    <button className="primary-button" type="submit" disabled={!patients.length || !doctors.some(doctor => doctor.active)}>{selectedAppointment ? "Update appointment" : "Book appointment"}</button>
                     {(!patients.length || !doctors.some(doctor => doctor.active)) && <p className="form-hint">Register at least one patient and one active doctor before booking.</p>}
                   </form>
-                </section>
+    </section>
               ) : (
                 <section className="surface">
-                  <div className="list-toolbar"><div><h2>Appointment schedule</h2><p>{appointments.length} {appointments.length === 1 ? "appointment" : "appointments"} recorded</p></div></div>
-                  {sectionLoading ? <p className="empty-inline">Loading appointments…</p> : appointments.length === 0 ? <div className="empty-state"><span className="empty-icon">A</span><h3>No appointments yet</h3><p>Appointments will appear here after they are booked.</p><button className="primary-button" onClick={() => setAppointmentFormOpen(true)}>Book appointment</button></div> : (
-                    <div className="table-wrapper"><table><thead><tr><th>Patient</th><th>Doctor</th><th>Date and time</th><th>Type</th><th>Status</th><th>Reason</th><th>Actions</th></tr></thead><tbody>{appointments.map(appointment => <tr key={appointment.id}><td>{appointment.patientName}</td><td><strong>Dr. {appointment.doctorName}</strong><small className="table-subtext">{appointment.doctorSpecialization}</small></td><td>{new Date(appointment.startAt).toLocaleString()}<small className="table-subtext">Until {new Date(appointment.endAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</small></td><td>{appointment.appointmentType === "TELECONSULTATION" ? "Teleconsultation" : "In person"}</td><td><span className={`status-badge ${appointment.status === "BOOKED" ? "status-scheduled" : appointment.status === "COMPLETED" ? "status-completed" : "status-cancelled"}`}>{appointment.status === "BOOKED" ? "Scheduled" : appointment.status}</span></td><td>{appointment.reasonForVisit || "—"}</td><td className="row-actions"><button className="small-button" onClick={() => editAppointment(appointment)} disabled={appointment.status!=="BOOKED"}>Edit</button><button className="small-button danger-button" onClick={() => cancelAppointment(appointment)} disabled={appointment.status!=="BOOKED"}>Cancel</button></td></tr>)}</tbody></table></div>
+    <div className="list-toolbar">
+    <div>
+    <h2>Appointment schedule</h2>
+    <p>{appointments.length} {appointments.length === 1 ? "appointment" : "appointments"} recorded</p>
+    </div>
+    </div>
+                  {sectionLoading ? <p className="empty-inline">Loading appointments…</p> : appointments.length === 0 ? <div className="empty-state">
+    <span className="empty-icon">A</span>
+    <h3>No appointments yet</h3>
+    <p>Appointments will appear here after they are booked.</p>
+    <button className="primary-button" onClick={() => setAppointmentFormOpen(true)}>Book appointment</button>
+    </div> : (
+                    <div className="table-wrapper">
+    <table>
+    <thead>
+    <tr>
+    <th>Patient</th>
+    <th>Doctor</th>
+    <th>Date and time</th>
+    <th>Type</th>
+    <th>Status</th>
+    <th>Reason</th>
+    <th>Actions</th>
+    </tr>
+    </thead>
+    <tbody>{appointments.map(appointment =>
+    <tr key={appointment.id}>
+    <td>{appointment.patientName}</td>
+    <td>
+    <strong>Dr. {appointment.doctorName}</strong>
+    <small className="table-subtext">{appointment.doctorSpecialization}</small>
+    </td>
+    <td>{new Date(appointment.startAt).toLocaleString()}<small className="table-subtext">Until {new Date(appointment.endAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</small>
+    </td>
+    <td>{appointment.appointmentType === "TELECONSULTATION" ? "Teleconsultation" : "In person"}</td>
+    <td>
+    <span className={`status-badge ${appointment.status === "BOOKED" ? "status-scheduled" : appointment.status === "COMPLETED" ? "status-completed" : "status-cancelled"}`}>{appointment.status === "BOOKED" ? "Scheduled" : appointment.status}</span>
+    </td>
+    <td>{appointment.reasonForVisit || "—"}</td>
+    <td className="row-actions">
+    <button className="small-button" onClick={() => editAppointment(appointment)} disabled={appointment.status!=="BOOKED"}>Edit</button>
+    <button className="small-button danger-button" onClick={() => cancelAppointment(appointment)} disabled={appointment.status!=="BOOKED"}>Cancel</button>
+    </td>
+    </tr>)}</tbody>
+    </table>
+    </div>
                   )}
                 </section>
               )}
@@ -403,19 +596,19 @@ export default function Home() {
           <footer className="page-footer">CarePoint <span>•</span> Patient Management System</footer>
         {confirmDialog && (
           <div className="confirm-backdrop" role="presentation" onClick={() => setConfirmDialog(null)}>
-            <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" onClick={event => event.stopPropagation()}>
-              <span className="confirm-symbol">!</span>
-              <h2 id="confirm-title">{confirmDialog.title}</h2>
-              <p id="confirm-message">{confirmDialog.message}</p>
-              <div className="confirm-actions">
-                <button className="secondary-button" type="button" onClick={() => setConfirmDialog(null)}>Keep record</button>
-                <button className="small-button danger-button confirm-danger" type="button" onClick={async () => { const action = confirmDialog.onConfirm; setConfirmDialog(null); await action(); }}>{confirmDialog.confirmLabel}</button>
-              </div>
-            </section>
-          </div>
+    <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" onClick={event => event.stopPropagation()}>
+    <span className="confirm-symbol">!</span>
+    <h2 id="confirm-title">{confirmDialog.title}</h2>
+    <p id="confirm-message">{confirmDialog.message}</p>
+    <div className="confirm-actions">
+    <button className="secondary-button" type="button" onClick={() => setConfirmDialog(null)}>Keep record</button>
+    <button className="small-button danger-button confirm-danger" type="button" onClick={async () => { const action = confirmDialog.onConfirm; setConfirmDialog(null); await action(); }}>{confirmDialog.confirmLabel}</button>
+    </div>
+    </section>
+    </div>
         )}
         </div>
-      </main>
+    </main>
     </div>
   );
 }
