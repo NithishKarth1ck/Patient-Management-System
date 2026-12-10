@@ -33,7 +33,7 @@ export default function DashboardSidebar({ sections, activeSection, patientsCoun
     <small>Administrator</small>
     </div>
     </div>
-    <button className="logout-button" onClick={onLogout>Sign out</button>
+    <button className="logout-button" onClick={onLogout}>Sign out</button>
     </div>
     </aside>
   );
