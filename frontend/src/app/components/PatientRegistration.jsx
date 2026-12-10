@@ -126,7 +126,15 @@ export default function PatientRegistration({onPatientSaved,onCancelEdit,selecte
     <label htmlFor="patientPhone">Mobile number</label>
     <div className="phone-field">
     <span className="country-code">+91</span>
-    <input id="patientPhone" type="tel" maxLength="30" required value={form.phone} onChange={e=>change("phone",e.target.value)} placeholder="Mobile number"/>
+    <input
+      id="patientPhone"
+      type="tel"
+      maxLength="30"
+      required
+      value={form.phone}
+      onChange={(event) => change("phone", event.target.value)}
+      placeholder="Mobile number"
+    />
     </div>
     </div>
     <label>First name<input required maxLength="100" value={form.firstName} onChange={e=>change("firstName",e.target.value)} />
@@ -138,14 +146,32 @@ export default function PatientRegistration({onPatientSaved,onCancelEdit,selecte
     <label>Age <span className="field-note">Calculated from DOB</span>
     <input readOnly value={age===""?"—":age+" years"} aria-label="Age calculated from date of birth"/>
     </label>
-    <label>Date of birth<input type="date" required max={new Date().toISOString().slice(0,10)} value={form.dateOfBirth} onChange={e=>change("dateOfBirth",e.target.value)} />
+    <label>
+      Date of birth
+      <input
+        type="date"
+        required
+        max={new Date().toISOString().slice(0, 10)}
+        value={form.dateOfBirth}
+        onChange={(event) => change("dateOfBirth", event.target.value)}
+      />
+    </label>
     </label>
     <fieldset className="choice-field">
     <legend>Sex</legend>
     <div className="choice-row">{["Female","Male","Other"].map(v=>
     <button type="button" key={v} className={form.gender===v?"choice-button selected":"choice-button"} aria-pressed={form.gender===v} onClick={()=>change("gender",v)}>{v}</button>)}</div>
     </fieldset>
-    <label className="field-span-two">Address<input required maxLength="500" value={form.address} onChange={e=>change("address",e.target.value)} placeholder="Street, locality, city"/>
+    <label className="field-span-two">
+      Address
+      <input
+        required
+        maxLength="500"
+        value={form.address}
+        onChange={(event) => change("address", event.target.value)}
+        placeholder="Street, locality, city"
+      />
+    </label>
     </label>
     <fieldset className="choice-field field-span-two">
     <legend>Patient category</legend>
@@ -164,7 +190,14 @@ export default function PatientRegistration({onPatientSaved,onCancelEdit,selecte
     <div className="patient-form-grid extra-grid">
     <label>Emergency contact name<input value={form.emergencyContactName||""} onChange={e=>change("emergencyContactName",e.target.value)}/>
     </label>
-    <label>Emergency contact phone<input type="tel" value={form.emergencyContactPhone||""} onChange={e=>change("emergencyContactPhone",e.target.value)}/>
+    <label>
+      Emergency contact phone
+      <input
+        type="tel"
+        value={form.emergencyContactPhone || ""}
+        onChange={(event) => change("emergencyContactPhone", event.target.value)}
+      />
+    </label>
     </label>
     <label>Relationship<input value={form.emergencyContactRelation||""} onChange={e=>change("emergencyContactRelation",e.target.value)}/>
     </label>
@@ -177,7 +210,13 @@ export default function PatientRegistration({onPatientSaved,onCancelEdit,selecte
     </div>
     </details>
     <div className="patient-form-actions">
-    <button className="primary-button" type="submit" disabled={submitting}>{submitting?"Saving…":selectedPatient?"Save changes":"Save patient"}</button>
+    <button className="primary-button" type="submit" disabled={submitting}>
+      {submitting
+        ? "Saving…"
+        : selectedPatient
+          ? "Save changes"
+          : "Save patient"}
+    </button>
     <button className="secondary-button" type="button" onClick={onCancelEdit} disabled={submitting}>Cancel</button>
     </div>
     </form>;
