@@ -132,7 +132,14 @@ export default function Home() {
   }
 
   function handleDelete(patient) {
-    setConfirmDialog({ title: "Delete patient record?", message: `This will permanently remove ${patient.firstName || ""} ${patient.lastName || ""} from the patient directory.`, confirmLabel: "Delete patient", onConfirm: () => performDeletePatient(patient) });
+    const patientName = `${patient.firstName || ""} ${patient.lastName || ""}`.trim();
+
+    setConfirmDialog({
+      title: "Delete patient record?",
+      message: `This will permanently remove ${patientName} from the patient directory.`,
+      confirmLabel: "Delete patient",
+      onConfirm: () => performDeletePatient(patient)
+    });
   }
 
   async function performDeletePatient(patient) {
@@ -160,6 +167,45 @@ export default function Home() {
   function openNewPatientForm() {
     setSelectedPatient(null);
     setPatientFormOpen(true);
+  }
+
+  function updateDoctorDraft(field, value) {
+    setDoctorDraft((currentDraft) => ({
+      ...currentDraft,
+      [field]: value
+    }));
+  }
+
+  function updateAppointmentDraft(field, value) {
+    setAppointmentDraft((currentDraft) => ({
+      ...currentDraft,
+      [field]: value
+    }));
+  }
+
+  function resetDoctorDraft() {
+    setDoctorDraft({
+      firstName: "",
+      lastName: "",
+      qualification: "",
+      specialization: "",
+      email: "",
+      phone: "",
+      yearsOfExperience: "0",
+      consultationFee: "0",
+      languages: ""
+    });
+  }
+
+  function resetAppointmentDraft() {
+    setAppointmentDraft({
+      patientId: "",
+      doctorId: "",
+      startAt: "",
+      endAt: "",
+      reasonForVisit: "",
+      appointmentType: "IN_PERSON"
+    });
   }
 
   function closePatientForm() {
@@ -231,30 +277,92 @@ export default function Home() {
 
   function editDoctor(doctor) {
     setSelectedDoctor(doctor);
-    setDoctorDraft({ firstName:doctor.firstName||"", lastName:doctor.lastName||"", qualification:doctor.qualification||"", specialization:doctor.specialization||"", email:doctor.email||"", phone:doctor.phone||"", yearsOfExperience:String(doctor.yearsOfExperience??0), consultationFee:String(doctor.consultationFee??0), languages:(doctor.languages||[]).join(", ") });
-    setDoctorFormOpen(true); setFormMessage(""); setError("");
+
+    setDoctorDraft({
+      firstName: doctor.firstName || "",
+      lastName: doctor.lastName || "",
+      qualification: doctor.qualification || "",
+      specialization: doctor.specialization || "",
+      email: doctor.email || "",
+      phone: doctor.phone || "",
+      yearsOfExperience: String(doctor.yearsOfExperience ?? 0),
+      consultationFee: String(doctor.consultationFee ?? 0),
+      languages: (doctor.languages || []).join(", ")
+    });
+
+    setDoctorFormOpen(true);
+    setFormMessage("");
+    setError("");
   }
   function deleteDoctor(doctor) {
     setConfirmDialog({ title: "Deactivate doctor?", message: `Dr. ${doctor.firstName} ${doctor.lastName} will be marked inactive. Historical appointments will be retained.`, confirmLabel: "Deactivate", onConfirm: () => performDoctorDeactivation(doctor) });
   }
   async function performDoctorDeactivation(doctor) {
-    const token=sessionStorage.getItem("token");
-    try { await apiRequest(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/doctors/${doctor.id}`,{method:"DELETE",token}); setFormMessage("Doctor deactivated; history retained."); await fetchDoctors(undefined); }
-    catch(err){setError(err.message||"Unable to deactivate doctor.");}
+    const token = sessionStorage.getItem("token");
+
+    if (!token) {
+      router.replace("/login");
+      return;
+    }
+
+    try {
+      await apiRequest(
+        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/doctors/${doctor.id}`,
+        { method: "DELETE", token }
+      );
+
+      setFormMessage("Doctor deactivated; history retained.");
+      await fetchDoctors(undefined);
+    } catch (err) {
+      setError(err.message || "Unable to deactivate doctor.");
+    }
   }
-  function editAppointment(a) {
-    if(a.status==="CANCELLED"||a.status==="COMPLETED"){setError("Cancelled or completed appointments cannot be edited.");return;}
-    setSelectedAppointment(a);
-    setAppointmentDraft({patientId:a.patientId,doctorId:a.doctorId,startAt:a.startAt?.slice(0,16)||"",endAt:a.endAt?.slice(0,16)||"",reasonForVisit:a.reasonForVisit||"",appointmentType:a.appointmentType||"IN_PERSON"});
-    setAppointmentFormOpen(true);setFormMessage("");setError("");
+  function editAppointment(appointment) {
+    const isLocked =
+      appointment.status === "CANCELLED" ||
+      appointment.status === "COMPLETED";
+
+    if (isLocked) {
+      setError("Cancelled or completed appointments cannot be edited.");
+      return;
+    }
+
+    setSelectedAppointment(appointment);
+    setAppointmentDraft({
+      patientId: appointment.patientId,
+      doctorId: appointment.doctorId,
+      startAt: appointment.startAt?.slice(0, 16) || "",
+      endAt: appointment.endAt?.slice(0, 16) || "",
+      reasonForVisit: appointment.reasonForVisit || "",
+      appointmentType: appointment.appointmentType || "IN_PERSON"
+    });
+
+    setAppointmentFormOpen(true);
+    setFormMessage("");
+    setError("");
   }
   function cancelAppointment(a) {
     setConfirmDialog({ title: "Cancel appointment?", message: `Cancel ${a.patientName}'s appointment with Dr. ${a.doctorName}? The appointment record will be retained as cancelled.`, confirmLabel: "Cancel appointment", onConfirm: () => performAppointmentCancellation(a) });
   }
-  async function performAppointmentCancellation(a) {
-    const token=sessionStorage.getItem("token");
-    try { await apiRequest(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/appointments/${a.id}`,{method:"DELETE",token});setFormMessage("Appointment cancelled.");await fetchAppointments(undefined); }
-    catch(err){setError(err.message||"Unable to cancel appointment.");}
+  async function performAppointmentCancellation(appointment) {
+    const token = sessionStorage.getItem("token");
+
+    if (!token) {
+      router.replace("/login");
+      return;
+    }
+
+    try {
+      await apiRequest(
+        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/appointments/${appointment.id}`,
+        { method: "DELETE", token }
+      );
+
+      setFormMessage("Appointment cancelled.");
+      await fetchAppointments(undefined);
+    } catch (err) {
+      setError(err.message || "Unable to cancel appointment.");
+    }
   }
 
   function handleLogout() {
