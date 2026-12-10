@@ -2,17 +2,118 @@
 import { useEffect, useMemo, useState } from "react";
 import { apiRequest } from "@/lib/patientAPI";
 
-const emptyForm={firstName:"",lastName:"",gender:"",email:"",phone:"",address:"",dateOfBirth:"",registeredDate:"",bloodGroup:"",patientCategory:"GENERAL",emergencyContactName:"",emergencyContactPhone:"",emergencyContactRelation:"",medicalHistory:"",allergies:"",currentMedications:""};
-function ageFromDob(value){if(!value)return "";const d=new Date(value+"T00:00:00");const now=new Date();let age=now.getFullYear()-d.getFullYear();if(now.getMonth()<d.getMonth()||(now.getMonth()===d.getMonth()&&now.getDate()<d.getDate()))age--;return age>=0?age:"";}
+const emptyForm = {
+  firstName: "",
+  lastName: "",
+  gender: "",
+  email: "",
+  phone: "",
+  address: "",
+  dateOfBirth: "",
+  registeredDate: "",
+  bloodGroup: "",
+  patientCategory: "GENERAL",
+  emergencyContactName: "",
+  emergencyContactPhone: "",
+  emergencyContactRelation: "",
+  medicalHistory: "",
+  allergies: "",
+  currentMedications: ""
+};
+function ageFromDob(value) {
+  if (!value) return "";
+
+  const birthDate = new Date(value + "T00:00:00");
+  const today = new Date();
+
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const birthdayHasNotOccurred =
+    today.getMonth() < birthDate.getMonth() ||
+    (today.getMonth() === birthDate.getMonth() &&
+      today.getDate() < birthDate.getDate());
+
+  if (birthdayHasNotOccurred) {
+    age -= 1;
+  }
+
+  return age >= 0 ? age : "";
+}
 export default function PatientRegistration({onPatientSaved,onCancelEdit,selectedPatient}){
- const [form,setForm]=useState(emptyForm),[submitting,setSubmitting]=useState(false),[errorMessage,setErrorMessage]=useState("");
- useEffect(()=>{setErrorMessage("");setForm(selectedPatient?{...emptyForm,...selectedPatient,patientCategory:selectedPatient.patientCategory||"GENERAL"}:{...emptyForm});},[selectedPatient]);
- const age=useMemo(()=>ageFromDob(form.dateOfBirth),[form.dateOfBirth]);
- const change=(key,value)=>setForm(p=>({...p,[key]:value}));
- async function handleSubmit(e){e.preventDefault();setErrorMessage("");const token=sessionStorage.getItem("token");if(!token){setErrorMessage("Please log in before saving a patient.");return;}
- const payload={...form,firstName:form.firstName.trim(),lastName:form.lastName.trim(),email:form.email.trim(),phone:form.phone.trim(),address:form.address.trim(),patientCategory:form.patientCategory||"GENERAL",...(!form.registeredDate?{registeredDate:undefined}:{})};
- try{setSubmitting(true);await apiRequest(selectedPatient?`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/patients/${selectedPatient.id}`:`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/patients`,{method:selectedPatient?"PUT":"POST",token,body:payload});onPatientSaved?.();}
- catch(err){setErrorMessage(err.message||"Unable to save patient.");}finally{setSubmitting(false);}}
+  const [form, setForm] = useState(emptyForm);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
+  useEffect(() => {
+    setErrorMessage("");
+
+    if (selectedPatient) {
+      setForm({
+        ...emptyForm,
+        ...selectedPatient,
+        patientCategory: selectedPatient.patientCategory || "GENERAL"
+      });
+      return;
+    }
+
+    setForm({ ...emptyForm });
+  }, [selectedPatient]);
+  const age = useMemo(
+    () => ageFromDob(form.dateOfBirth),
+    [form.dateOfBirth]
+  );
+
+  function change(field, value) {
+    setForm((currentForm) => ({
+      ...currentForm,
+      [field]: value
+    }));
+  }
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    setErrorMessage("");
+
+    const token = sessionStorage.getItem("token");
+    if (!token) {
+      setErrorMessage("Please log in before saving a patient.");
+      return;
+    }
+
+    const payload = {
+      ...form,
+      firstName: form.firstName.trim(),
+      lastName: form.lastName.trim(),
+      email: form.email.trim(),
+      phone: form.phone.trim(),
+      address: form.address.trim(),
+      patientCategory: form.patientCategory || "GENERAL"
+    };
+
+    if (!form.registeredDate) {
+      payload.registeredDate = undefined;
+    }
+
+    const patientUrl = selectedPatient
+      ? `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/patients/${selectedPatient.id}`
+      : `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/patients`;
+
+    const requestMethod = selectedPatient ? "PUT" : "POST";
+
+    try {
+      setSubmitting(true);
+
+      await apiRequest(patientUrl, {
+        method: requestMethod,
+        token,
+        body: payload
+      });
+
+      onPatientSaved?.();
+    } catch (err) {
+      setErrorMessage(err.message || "Unable to save patient.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
  return <form className="patient-detail-form" onSubmit={handleSubmit}>
     <div className="patient-form-intro">
     <div>
