@@ -213,6 +213,20 @@ export default function Home() {
     setPatientFormOpen(false);
   }
 
+  function openDoctorForm() {
+    setSelectedDoctor(null);
+    resetDoctorDraft();
+    setDoctorFormOpen(true);
+    setFormMessage("");
+  }
+
+  function openAppointmentForm() {
+    setSelectedAppointment(null);
+    resetAppointmentDraft();
+    setAppointmentFormOpen(true);
+    setFormMessage("");
+  }
+
   async function handleCreateDoctor(event) {
     event.preventDefault();
     setError("");
@@ -295,7 +309,12 @@ export default function Home() {
     setError("");
   }
   function deleteDoctor(doctor) {
-    setConfirmDialog({ title: "Deactivate doctor?", message: `Dr. ${doctor.firstName} ${doctor.lastName} will be marked inactive. Historical appointments will be retained.`, confirmLabel: "Deactivate", onConfirm: () => performDoctorDeactivation(doctor) });
+    setConfirmDialog({
+      title: "Deactivate doctor?",
+      message: `Dr. ${doctor.firstName} ${doctor.lastName} will be marked inactive. Historical appointments will be retained.`,
+      confirmLabel: "Deactivate",
+      onConfirm: () => performDoctorDeactivation(doctor)
+    });
   }
   async function performDoctorDeactivation(doctor) {
     const token = sessionStorage.getItem("token");
@@ -342,7 +361,12 @@ export default function Home() {
     setError("");
   }
   function cancelAppointment(a) {
-    setConfirmDialog({ title: "Cancel appointment?", message: `Cancel ${a.patientName}'s appointment with Dr. ${a.doctorName}? The appointment record will be retained as cancelled.`, confirmLabel: "Cancel appointment", onConfirm: () => performAppointmentCancellation(a) });
+    setConfirmDialog({
+      title: "Cancel appointment?",
+      message: `Cancel ${a.patientName}'s appointment with Dr. ${a.doctorName}? The appointment record will be retained as cancelled.`,
+      confirmLabel: "Cancel appointment",
+      onConfirm: () => performAppointmentCancellation(a)
+    });
   }
   async function performAppointmentCancellation(appointment) {
     const token = sessionStorage.getItem("token");
@@ -454,7 +478,14 @@ export default function Home() {
     <h2>Patient records</h2>
     <p>{patients.length} {patients.length === 1 ? "record" : "records"} in your directory</p>
     </div>
-    <input className="search-input" type="search" placeholder="Search name or email…" aria-label="Search patients by name or email" value={searchTerm} onChange={(event) => setSearchTerm(event.target.value)} />
+    <input
+      className="search-input"
+      type="search"
+      placeholder="Search name or email…"
+      aria-label="Search patients by name or email"
+      value={searchTerm}
+      onChange={(event) => setSearchTerm(event.target.value)}
+    />
     </div>
                   {patients.length === 0 ? <div className="empty-state">
     <span className="empty-icon">P</span>
@@ -508,8 +539,11 @@ export default function Home() {
     <h1>Doctors</h1>
     <p className="page-subtitle">Manage doctors registered with your clinic.</p>
     </div>
-                {!doctorFormOpen && <button className="primary-button" onClick={() => { setSelectedDoctor(null); setDoctorDraft({firstName:"",lastName:"",qualification:"",specialization:"",email:"",phone:"",yearsOfExperience:"0",consultationFee:"0",languages:""}); setDoctorFormOpen(true); setFormMessage(""); }}>
-    <span>＋</span> Add doctor</button>}
+                {!doctorFormOpen && (
+                  <button className="primary-button" onClick={openDoctorForm}>
+                    <span>＋</span> Add doctor
+                  </button>
+                )}
               </div>
               {error && <p className="alert-error" role="alert">{error}</p>}
               {formMessage && <p className="success-message" role="status">{formMessage}</p>}
@@ -523,23 +557,23 @@ export default function Home() {
     <button className="text-button" type="button" onClick={() => {setDoctorFormOpen(false);setSelectedDoctor(null);}}>Cancel</button>
     </div>
     <form className="form-grid" onSubmit={handleCreateDoctor}>
-    <label>First name<input required maxLength="100" value={doctorDraft.firstName} onChange={e => setDoctorDraft(v => ({...v, firstName:e.target.value}))} />
+    <label>First name<input required maxLength="100" value={doctorDraft.firstName} onChange={(event) => updateDoctorDraft("firstName", event.target.value)} />
     </label>
-    <label>Last name<input required maxLength="100" value={doctorDraft.lastName} onChange={e => setDoctorDraft(v => ({...v, lastName:e.target.value}))} />
+    <label>Last name<input required maxLength="100" value={doctorDraft.lastName} onChange={(event) => updateDoctorDraft("lastName", event.target.value)} />
     </label>
-    <label>Qualification<input required maxLength="150" placeholder="MBBS, MD" value={doctorDraft.qualification} onChange={e => setDoctorDraft(v => ({...v, qualification:e.target.value}))} />
+    <label>Qualification<input required maxLength="150" placeholder="MBBS, MD" value={doctorDraft.qualification} onChange={(event) => updateDoctorDraft("qualification", event.target.value)} />
     </label>
-    <label>Specialization<input required maxLength="100" placeholder="Cardiology" value={doctorDraft.specialization} onChange={e => setDoctorDraft(v => ({...v, specialization:e.target.value}))} />
+    <label>Specialization<input required maxLength="100" placeholder="Cardiology" value={doctorDraft.specialization} onChange={(event) => updateDoctorDraft("specialization", event.target.value)} />
     </label>
-    <label>Email (optional)<input type="email" value={doctorDraft.email} onChange={e => setDoctorDraft(v => ({...v, email:e.target.value}))} />
+    <label>Email (optional)<input type="email" value={doctorDraft.email} onChange={(event) => updateDoctorDraft("email", event.target.value)} />
     </label>
-    <label>Phone<input required type="tel" maxLength="30" value={doctorDraft.phone} onChange={e => setDoctorDraft(v => ({...v, phone:e.target.value}))} />
+    <label>Phone<input required type="tel" maxLength="30" value={doctorDraft.phone} onChange={(event) => updateDoctorDraft("phone", event.target.value)} />
     </label>
-    <label>Years of experience<input required type="number" min="0" value={doctorDraft.yearsOfExperience} onChange={e => setDoctorDraft(v => ({...v, yearsOfExperience:e.target.value}))} />
+    <label>Years of experience<input required type="number" min="0" value={doctorDraft.yearsOfExperience} onChange={(event) => updateDoctorDraft("yearsOfExperience", event.target.value)} />
     </label>
-    <label>Consultation fee<input required type="number" min="0" step="0.01" value={doctorDraft.consultationFee} onChange={e => setDoctorDraft(v => ({...v, consultationFee:e.target.value}))} />
+    <label>Consultation fee<input required type="number" min="0" step="0.01" value={doctorDraft.consultationFee} onChange={(event) => updateDoctorDraft("consultationFee", event.target.value)} />
     </label>
-    <label className="form-wide">Languages (comma-separated)<input placeholder="English, Tamil, Hindi" value={doctorDraft.languages} onChange={e => setDoctorDraft(v => ({...v, languages:e.target.value}))} />
+    <label className="form-wide">Languages (comma-separated)<input placeholder="English, Tamil, Hindi" value={doctorDraft.languages} onChange={(event) => updateDoctorDraft("languages", event.target.value)} />
     </label>
     <button className="primary-button" type="submit">{selectedDoctor ? "Update doctor" : "Save doctor"}</button>
     </form>
@@ -610,8 +644,11 @@ export default function Home() {
     <h1>Appointments</h1>
     <p className="page-subtitle">Book and review appointments for your patients.</p>
     </div>
-                {!appointmentFormOpen && <button className="primary-button" onClick={() => { setSelectedAppointment(null); setAppointmentDraft({patientId:"",doctorId:"",startAt:"",endAt:"",reasonForVisit:"",appointmentType:"IN_PERSON"}); setAppointmentFormOpen(true); setFormMessage(""); }}>
-    <span>＋</span> Book appointment</button>}
+                {!appointmentFormOpen && (
+                  <button className="primary-button" onClick={openAppointmentForm}>
+                    <span>＋</span> Book appointment
+                  </button>
+                )}
               </div>
               {error && <p className="alert-error" role="alert">{error}</p>}
               {formMessage && <p className="success-message" role="status">{formMessage}</p>}
@@ -625,24 +662,24 @@ export default function Home() {
     <button className="text-button" type="button" onClick={() => {setAppointmentFormOpen(false);setSelectedAppointment(null);}}>Cancel</button>
     </div>
     <form className="form-grid" onSubmit={handleCreateAppointment}>
-    <label>Patient<select required value={appointmentDraft.patientId} onChange={e => setAppointmentDraft(v => ({...v, patientId:e.target.value}))}>
+    <label>Patient<select required value={appointmentDraft.patientId} onChange={(event) => updateAppointmentDraft("patientId", event.target.value)}>
     <option value="">Select patient</option>{patients.map(patient =>
     <option key={patient.id} value={patient.id}>{patient.firstName} {patient.lastName} · {patient.email}</option>)}</select>
     </label>
-    <label>Doctor<select required value={appointmentDraft.doctorId} onChange={e => setAppointmentDraft(v => ({...v, doctorId:e.target.value}))}>
+    <label>Doctor<select required value={appointmentDraft.doctorId} onChange={(event) => updateAppointmentDraft("doctorId", event.target.value)}>
     <option value="">Select doctor</option>{doctors.filter(doctor => doctor.active).map(doctor =>
     <option key={doctor.id} value={doctor.id}>Dr. {doctor.firstName} {doctor.lastName} · {doctor.specialization}</option>)}</select>
     </label>
-    <label>Start date and time<input required type="datetime-local" value={appointmentDraft.startAt} onChange={e => setAppointmentDraft(v => ({...v, startAt:e.target.value}))} />
+    <label>Start date and time<input required type="datetime-local" value={appointmentDraft.startAt} onChange={(event) => updateAppointmentDraft("startAt", event.target.value)} />
     </label>
-    <label>End date and time<input required type="datetime-local" min={appointmentDraft.startAt || undefined} value={appointmentDraft.endAt} onChange={e => setAppointmentDraft(v => ({...v, endAt:e.target.value}))} />
+    <label>End date and time<input required type="datetime-local" min={appointmentDraft.startAt || undefined} value={appointmentDraft.endAt} onChange={(event) => updateAppointmentDraft("endAt", event.target.value)} />
     </label>
-    <label>Appointment type<select value={appointmentDraft.appointmentType} onChange={e => setAppointmentDraft(v => ({...v, appointmentType:e.target.value}))}>
+    <label>Appointment type<select value={appointmentDraft.appointmentType} onChange={(event) => updateAppointmentDraft("appointmentType", event.target.value)}>
     <option value="IN_PERSON">In person</option>
     <option value="TELECONSULTATION">Teleconsultation</option>
     </select>
     </label>
-    <label className="form-wide">Reason for visit<textarea rows="3" maxLength="1000" value={appointmentDraft.reasonForVisit} onChange={e => setAppointmentDraft(v => ({...v, reasonForVisit:e.target.value}))} />
+    <label className="form-wide">Reason for visit<textarea rows="3" maxLength="1000" value={appointmentDraft.reasonForVisit} onChange={(event) => updateAppointmentDraft("reasonForVisit", event.target.value)} />
     </label>
     <button className="primary-button" type="submit" disabled={!patients.length || !doctors.some(doctor => doctor.active)}>{selectedAppointment ? "Update appointment" : "Book appointment"}</button>
                     {(!patients.length || !doctors.some(doctor => doctor.active)) && <p className="form-hint">Register at least one patient and one active doctor before booking.</p>}
