@@ -28,6 +28,7 @@ export default function Home() {
   const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [appointmentFormOpen, setAppointmentFormOpen] = useState(false);
   const [formMessage, setFormMessage] = useState("");
+  const [confirmDialog, setConfirmDialog] = useState(null);
   const [doctorDraft, setDoctorDraft] = useState({
     firstName: "", lastName: "", qualification: "", specialization: "",
     email: "", phone: "", yearsOfExperience: "0", consultationFee: "0", languages: ""
@@ -130,8 +131,11 @@ export default function Home() {
     setPatientFormOpen(true);
   }
 
-  async function handleDelete(patient) {
-    if (!window.confirm(`Are you sure you want to delete ${patient.firstName || ""} ${patient.lastName || ""}?`)) return;
+  function handleDelete(patient) {
+    setConfirmDialog({ title: "Delete patient record?", message: `This will permanently remove ${patient.firstName || ""} ${patient.lastName || ""} from the patient directory.`, confirmLabel: "Delete patient", onConfirm: () => performDeletePatient(patient) });
+  }
+
+  async function performDeletePatient(patient) {
     const token = sessionStorage.getItem("token");
     if (!token) {
       router.replace("/login");
@@ -230,8 +234,10 @@ export default function Home() {
     setDoctorDraft({ firstName:doctor.firstName||"", lastName:doctor.lastName||"", qualification:doctor.qualification||"", specialization:doctor.specialization||"", email:doctor.email||"", phone:doctor.phone||"", yearsOfExperience:String(doctor.yearsOfExperience??0), consultationFee:String(doctor.consultationFee??0), languages:(doctor.languages||[]).join(", ") });
     setDoctorFormOpen(true); setFormMessage(""); setError("");
   }
-  async function deleteDoctor(doctor) {
-    if(!window.confirm(`Deactivate Dr. ${doctor.firstName} ${doctor.lastName}? Historical appointments will be retained.`)) return;
+  function deleteDoctor(doctor) {
+    setConfirmDialog({ title: "Deactivate doctor?", message: `Dr. ${doctor.firstName} ${doctor.lastName} will be marked inactive. Historical appointments will be retained.`, confirmLabel: "Deactivate", onConfirm: () => performDoctorDeactivation(doctor) });
+  }
+  async function performDoctorDeactivation(doctor) {
     const token=sessionStorage.getItem("token");
     try { await apiRequest(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/doctors/${doctor.id}`,{method:"DELETE",token}); setFormMessage("Doctor deactivated; history retained."); await fetchDoctors(undefined); }
     catch(err){setError(err.message||"Unable to deactivate doctor.");}
@@ -242,8 +248,10 @@ export default function Home() {
     setAppointmentDraft({patientId:a.patientId,doctorId:a.doctorId,startAt:a.startAt?.slice(0,16)||"",endAt:a.endAt?.slice(0,16)||"",reasonForVisit:a.reasonForVisit||"",appointmentType:a.appointmentType||"IN_PERSON"});
     setAppointmentFormOpen(true);setFormMessage("");setError("");
   }
-  async function cancelAppointment(a) {
-    if(!window.confirm(`Cancel appointment for ${a.patientName} with Dr. ${a.doctorName}?`)) return;
+  function cancelAppointment(a) {
+    setConfirmDialog({ title: "Cancel appointment?", message: `Cancel ${a.patientName}'s appointment with Dr. ${a.doctorName}? The appointment record will be retained as cancelled.`, confirmLabel: "Cancel appointment", onConfirm: () => performAppointmentCancellation(a) });
+  }
+  async function performAppointmentCancellation(a) {
     const token=sessionStorage.getItem("token");
     try { await apiRequest(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/appointments/${a.id}`,{method:"DELETE",token});setFormMessage("Appointment cancelled.");await fetchAppointments(undefined); }
     catch(err){setError(err.message||"Unable to cancel appointment.");}
@@ -353,7 +361,7 @@ export default function Home() {
                 <section className="surface">
                   <div className="list-toolbar"><div><h2>Doctor directory</h2><p>{doctors.length} {doctors.length === 1 ? "doctor" : "doctors"} registered</p></div></div>
                   {sectionLoading ? <p className="empty-inline">Loading doctors…</p> : doctors.length === 0 ? <div className="empty-state"><span className="empty-icon">D</span><h3>No doctors registered</h3><p>Add a doctor to make them available for appointment booking.</p><button className="primary-button" onClick={() => setDoctorFormOpen(true)}>Add doctor</button></div> : (
-                    <div className="table-wrapper"><table><thead><tr><th>Doctor</th><th>Specialization</th><th>Phone</th><th>Experience</th><th>Consultation fee</th><th>Status</th><th>Actions</th></tr></thead><tbody>{doctors.map(doctor => <tr key={doctor.id}><td><div className="patient-cell"><span className="patient-avatar">{doctor.firstName?.[0]?.toUpperCase() || "D"}</span><div><strong>Dr. {doctor.firstName} {doctor.lastName}</strong><small>{doctor.qualification}{doctor.email ? ` · ${doctor.email}` : ""}</small></div></div></td><td>{doctor.specialization}</td><td>{doctor.phone}</td><td>{doctor.yearsOfExperience} years</td><td>{Number(doctor.consultationFee).toLocaleString(undefined,{style:"currency",currency:"INR"})}</td><td>{doctor.active ? "Active" : "Inactive"}</td><td className="row-actions"><button className="small-button" onClick={() => editDoctor(doctor)} disabled={!doctor.active}>Edit</button><button className="small-button danger-button" onClick={() => deleteDoctor(doctor)} disabled={!doctor.active}>Delete</button></td></tr>)}</tbody></table></div>
+                    <div className="table-wrapper"><table><thead><tr><th>Doctor</th><th>Specialization</th><th>Phone</th><th>Experience</th><th>Consultation fee</th><th>Status</th><th>Actions</th></tr></thead><tbody>{doctors.map(doctor => <tr key={doctor.id}><td><div className="patient-cell"><span className="patient-avatar">{doctor.firstName?.[0]?.toUpperCase() || "D"}</span><div><strong>Dr. {doctor.firstName} {doctor.lastName}</strong><small>{doctor.qualification}{doctor.email ? ` · ${doctor.email}` : ""}</small></div></div></td><td>{doctor.specialization}</td><td>{doctor.phone}</td><td>{doctor.yearsOfExperience} years</td><td>{Number(doctor.consultationFee).toLocaleString(undefined,{style:"currency",currency:"INR"})}</td><td><span className={`status-badge ${doctor.active ? "status-active" : "status-inactive"}`}>{doctor.active ? "Active" : "Inactive"}</span></td><td className="row-actions"><button className="small-button" onClick={() => editDoctor(doctor)} disabled={!doctor.active}>Edit</button><button className="small-button danger-button" onClick={() => deleteDoctor(doctor)} disabled={!doctor.active}>Delete</button></td></tr>)}</tbody></table></div>
                   )}
                 </section>
               )}
@@ -386,13 +394,26 @@ export default function Home() {
                 <section className="surface">
                   <div className="list-toolbar"><div><h2>Appointment schedule</h2><p>{appointments.length} {appointments.length === 1 ? "appointment" : "appointments"} recorded</p></div></div>
                   {sectionLoading ? <p className="empty-inline">Loading appointments…</p> : appointments.length === 0 ? <div className="empty-state"><span className="empty-icon">A</span><h3>No appointments yet</h3><p>Appointments will appear here after they are booked.</p><button className="primary-button" onClick={() => setAppointmentFormOpen(true)}>Book appointment</button></div> : (
-                    <div className="table-wrapper"><table><thead><tr><th>Patient</th><th>Doctor</th><th>Date and time</th><th>Type</th><th>Status</th><th>Reason</th><th>Actions</th></tr></thead><tbody>{appointments.map(appointment => <tr key={appointment.id}><td>{appointment.patientName}</td><td><strong>Dr. {appointment.doctorName}</strong><small className="table-subtext">{appointment.doctorSpecialization}</small></td><td>{new Date(appointment.startAt).toLocaleString()}<small className="table-subtext">Until {new Date(appointment.endAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</small></td><td>{appointment.appointmentType === "TELECONSULTATION" ? "Teleconsultation" : "In person"}</td><td>{appointment.status}</td><td>{appointment.reasonForVisit || "—"}</td><td className="row-actions"><button className="small-button" onClick={() => editAppointment(appointment)} disabled={appointment.status!=="BOOKED"}>Edit</button><button className="small-button danger-button" onClick={() => cancelAppointment(appointment)} disabled={appointment.status!=="BOOKED"}>Delete</button></td></tr>)}</tbody></table></div>
+                    <div className="table-wrapper"><table><thead><tr><th>Patient</th><th>Doctor</th><th>Date and time</th><th>Type</th><th>Status</th><th>Reason</th><th>Actions</th></tr></thead><tbody>{appointments.map(appointment => <tr key={appointment.id}><td>{appointment.patientName}</td><td><strong>Dr. {appointment.doctorName}</strong><small className="table-subtext">{appointment.doctorSpecialization}</small></td><td>{new Date(appointment.startAt).toLocaleString()}<small className="table-subtext">Until {new Date(appointment.endAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</small></td><td>{appointment.appointmentType === "TELECONSULTATION" ? "Teleconsultation" : "In person"}</td><td><span className={`status-badge ${appointment.status === "BOOKED" ? "status-scheduled" : appointment.status === "COMPLETED" ? "status-completed" : "status-cancelled"}`}>{appointment.status === "BOOKED" ? "Scheduled" : appointment.status}</span></td><td>{appointment.reasonForVisit || "—"}</td><td className="row-actions"><button className="small-button" onClick={() => editAppointment(appointment)} disabled={appointment.status!=="BOOKED"}>Edit</button><button className="small-button danger-button" onClick={() => cancelAppointment(appointment)} disabled={appointment.status!=="BOOKED"}>Cancel</button></td></tr>)}</tbody></table></div>
                   )}
                 </section>
               )}
             </>
           )}
           <footer className="page-footer">CarePoint <span>•</span> Patient Management System</footer>
+        {confirmDialog && (
+          <div className="confirm-backdrop" role="presentation" onClick={() => setConfirmDialog(null)}>
+            <section className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message" onClick={event => event.stopPropagation()}>
+              <span className="confirm-symbol">!</span>
+              <h2 id="confirm-title">{confirmDialog.title}</h2>
+              <p id="confirm-message">{confirmDialog.message}</p>
+              <div className="confirm-actions">
+                <button className="secondary-button" type="button" onClick={() => setConfirmDialog(null)}>Keep record</button>
+                <button className="small-button danger-button confirm-danger" type="button" onClick={async () => { const action = confirmDialog.onConfirm; setConfirmDialog(null); await action(); }}>{confirmDialog.confirmLabel}</button>
+              </div>
+            </section>
+          </div>
+        )}
         </div>
       </main>
     </div>
