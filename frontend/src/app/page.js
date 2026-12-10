@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiRequest } from "@/lib/patientAPI";
-import PatientRegistration from "@/app/components/PatientRegistration";\nimport DashboardSidebar from "@/app/components/DashboardSidebar";\nimport ConfirmationDialog from "@/app/components/ConfirmationDialog";
+import PatientRegistration from "@/app/components/PatientRegistration";
+import DashboardSidebar from "@/app/components/DashboardSidebar";
+import ConfirmationDialog from "@/app/components/ConfirmationDialog";
 
 const sections = [
   { id: "patients", label: "Patients", icon: "P" },
