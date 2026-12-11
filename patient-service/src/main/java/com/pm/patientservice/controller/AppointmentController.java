@@ -16,7 +16,6 @@ public class AppointmentController {
     private final AppointmentService service;
     public AppointmentController(AppointmentService service){this.service=service;}
     @GetMapping @Operation(summary="Get appointments") public ResponseEntity<List<AppointmentResponseDTO>> get(){return ResponseEntity.ok(service.getAppointments());}
-    @PostMapping @Operation(summary="Book appointment") public ResponseEntity<AppointmentResponseDTO> create(@Valid @RequestBody AppointmentRequestDTO request){return ResponseEntity.status(HttpStatus.CREATED).body(service.createAppointment(request));}
     @PutMapping("/{id}") @Operation(summary="Update appointment") public ResponseEntity<AppointmentResponseDTO> update(@PathVariable UUID id,@Valid @RequestBody AppointmentRequestDTO request){return ResponseEntity.ok(service.updateAppointment(id,request));}
     @DeleteMapping("/{id}") @Operation(summary="Cancel appointment (retains audit/history)") public ResponseEntity<Void> cancel(@PathVariable UUID id){service.cancelAppointment(id);return ResponseEntity.noContent().build();}
 }
