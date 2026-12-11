@@ -50,6 +50,10 @@ public class StripeCheckoutService {
         if (!doctor.isActive()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This doctor is not accepting appointments.");
         }
+        String reason = request.getReasonForVisit() == null ? "" : request.getReasonForVisit().trim();
+        if (reason.length() > 500) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reason for visit must be 500 characters or fewer for Stripe metadata.");
+        }
         BigDecimal fee = doctor.getConsultationFee();
         if (fee == null || fee.signum() <= 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This doctor has no valid consultation fee configured.");
