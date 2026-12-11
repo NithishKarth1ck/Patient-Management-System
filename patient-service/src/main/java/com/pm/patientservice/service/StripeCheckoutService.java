@@ -20,14 +20,16 @@ import java.util.Map;
 public class StripeCheckoutService {
     private final DoctorRepository doctorRepository;
     private final PatientRepository patientRepository;
+    private final AppointmentService appointmentService;
     private final String stripeSecretKey;
     private final String frontendOrigin;
 
-    public StripeCheckoutService(DoctorRepository doctors, PatientRepository patients,
+    public StripeCheckoutService(DoctorRepository doctors, PatientRepository patients, AppointmentService appointmentService,
             @Value("${STRIPE_SECRET_KEY:}") String stripeSecretKey,
             @Value("${FRONTEND_ORIGIN:http://localhost:3000}") String frontendOrigin) {
         this.doctorRepository = doctors;
         this.patientRepository = patients;
+        this.appointmentService = appointmentService;
         this.stripeSecretKey = stripeSecretKey;
         this.frontendOrigin = frontendOrigin.replaceAll("/+$", "");
     }
@@ -42,6 +44,7 @@ public class StripeCheckoutService {
                 || !request.getStartAt().isBefore(request.getEndAt())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Patient, doctor and valid appointment times are required.");
         }
+        appointmentService.validateAvailability(request);
         if (!patientRepository.existsById(request.getPatientId())) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found.");
         }
