@@ -56,6 +56,9 @@ public class Appointment {
     @Column(nullable = false, length = 30)
     private AppointmentType appointmentType = AppointmentType.IN_PERSON;
 
+    @Column(name = "stripe_checkout_session_id", unique = true, length = 255)
+    private String stripeCheckoutSessionId;
+
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
