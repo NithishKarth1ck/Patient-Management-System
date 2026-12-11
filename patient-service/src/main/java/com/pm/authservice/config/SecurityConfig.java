@@ -38,7 +38,7 @@ public class SecurityConfig {
             .formLogin(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(authorize -> authorize
-                .requestMatchers("/auth/register", "/auth/login", "/actuator/health",
+                .requestMatchers("/api/appointments/payments/stripe/webhook", "/auth/register", "/auth/login", "/actuator/health",
                         "/actuator/health/**", "/v3/api-docs/**", "/swagger-ui/**",
                         "/swagger-ui.html").permitAll()
                 .anyRequest().authenticated())
