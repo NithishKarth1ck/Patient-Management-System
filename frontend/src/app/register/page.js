@@ -5,6 +5,13 @@ import Link from "next/link";
 import { apiRequest } from "@/lib/patientAPI";
 import ReCaptcha from "react-google-recaptcha";
 
+const passwordRules = [
+  { label: "At least 8 characters", test: (value) => value.length >= 8 },
+  { label: "At least one lowercase letter (a-z)", test: (value) => /[a-z]/.test(value) },
+  { label: "At least one uppercase letter (A-Z)", test: (value) => /[A-Z]/.test(value) },
+  { label: "At least one number (0-9)", test: (value) => /[0-9]/.test(value) },
+];
+
 export default function RegisterPage() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -17,12 +24,20 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  const isPasswordValid = passwordRules.every((rule) => rule.test(password));
+
   async function handleSubmit(event) {
     event.preventDefault();
+
+    if (!isPasswordValid) {
+      setError("Please meet all password requirements before registering.");
+      return;
+    }
     if (!captchaToken) {
       setError("Please complete the CAPTCHA verification.");
       return;
     }
+
     setLoading(true);
     setError("");
     setSuccess("");
@@ -90,13 +105,25 @@ export default function RegisterPage() {
           </div>
           <div>
             <label htmlFor="password">Password</label>
-            <input id="password" type="password" minLength={8} value={password}
-              onChange={(event) => setPassword(event.target.value)} required />
+            <input id="password" type="password" autoComplete="new-password" minLength={8}
+              value={password} onChange={(event) => setPassword(event.target.value)} required />
+            <p>Use at least 8 characters, including uppercase and lowercase letters and a number. Special characters are allowed.</p>
+            <ul aria-live="polite">
+              {passwordRules.map((rule) => {
+                const passed = rule.test(password);
+                return (
+                  <li key={rule.label}>
+                    <span aria-hidden="true">{passed ? "✓" : "○"} </span>
+                    {rule.label}
+                  </li>
+                );
+              })}
+            </ul>
           </div>
           <ReCaptcha ref={captchaRef}
             sitekey={process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY}
             onChange={(token) => setCaptchaToken(token)} />
-          <button type="submit" disabled={loading}>
+          <button type="submit" disabled={loading || !isPasswordValid}>
             {loading ? "Creating Account..." : "Register"}
           </button>
           {error && <p role="alert">{error}</p>}
