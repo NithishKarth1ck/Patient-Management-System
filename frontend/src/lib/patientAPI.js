@@ -85,7 +85,7 @@ export async function apiRequest(url, options = {}) {
   } else {
     try {
       const text = await response.text();
-      if (text && !/^\\s*</.test(text)) {
+      if (text && !/^\s*</.test(text)) {
         try { payload = JSON.parse(text); } catch { payload = null; }
       }
     } catch {
