@@ -38,6 +38,14 @@ function getBackendMessage(payload) {
       .filter((message) => typeof message === "string" && message.trim());
     if (messages.length) return [...new Set(messages)].join(" ");
   }
+
+  // Spring's validation handler may return field-name/message pairs at the top level.
+  const metadataFields = new Set(["timestamp", "status", "error", "path", "instance", "type", "title"]);
+  const fieldMessages = Object.entries(payload)
+    .filter(([key, value]) => !metadataFields.has(key) && typeof value === "string" && value.trim())
+    .map(([, value]) => value.trim());
+  if (fieldMessages.length) return [...new Set(fieldMessages)].join(" ");
+
   return null;
 }
 
@@ -77,7 +85,7 @@ export async function apiRequest(url, options = {}) {
   } else {
     try {
       const text = await response.text();
-      if (text && !/^\s*</.test(text)) {
+      if (text && !/^\\s*</.test(text)) {
         try { payload = JSON.parse(text); } catch { payload = null; }
       }
     } catch {
