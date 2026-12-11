@@ -24,7 +24,27 @@ public class AppointmentService {
     public List<AppointmentResponseDTO> getAppointments() {
         return appointmentRepository.findAllByOrderByStartAtDesc().stream().map(this::toResponse).toList();
     }
+
+    public void validateAvailability(AppointmentRequestDTO request) {
+        validateRange(request);
+        Patient patient = patientRepository.findById(request.getPatientId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found."));
+        Doctor doctor = doctorRepository.findById(request.getDoctorId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Doctor not found."));
+        ensureDoctorActive(doctor);
+        ensureNoOverlap(patient.getId(), doctor.getId(), request, null);
+    }
     @Transactional public AppointmentResponseDTO createAppointment(AppointmentRequestDTO request) {
+        return createAppointment(request, null);
+    }
+
+    @Transactional public AppointmentResponseDTO createPaidAppointment(AppointmentRequestDTO request, String checkoutSessionId) {
+        return appointmentRepository.findByStripeCheckoutSessionId(checkoutSessionId)
+                .map(this::toResponse)
+                .orElseGet(() -> createAppointment(request, checkoutSessionId));
+    }
+
+    private AppointmentResponseDTO createAppointment(AppointmentRequestDTO request, String checkoutSessionId) {
         validateRange(request);
         Patient patient=patientRepository.findById(request.getPatientId()).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Patient not found."));
         Doctor doctor=doctorRepository.findById(request.getDoctorId()).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Doctor not found."));
@@ -32,6 +52,7 @@ public class AppointmentService {
         ensureNoOverlap(patient.getId(),doctor.getId(),request,null);
         Appointment a=new Appointment(); a.setPatient(patient); a.setDoctor(doctor); apply(a,request);
         a.setStatus(AppointmentStatus.BOOKED);
+        a.setStripeCheckoutSessionId(checkoutSessionId);
         return toResponse(appointmentRepository.save(a));
     }
     @Transactional public AppointmentResponseDTO updateAppointment(UUID id, AppointmentRequestDTO request) {

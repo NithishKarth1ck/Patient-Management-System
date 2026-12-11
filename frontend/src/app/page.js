@@ -74,6 +74,19 @@ export default function Home() {
     fetchPatients(controller.signal);
     return () => controller.abort();
   }, [fetchPatients]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const payment = params.get("payment");
+    if (!payment) return;
+    setActiveSection("appointments");
+    if (payment === "success") {
+      setFormMessage("Payment submitted. The appointment will appear after the Stripe webhook verifies it; refresh the schedule shortly.");
+    } else if (payment === "cancelled") {
+      setFormMessage("Checkout was cancelled. No appointment was booked.");
+    }
+    window.history.replaceState({}, "", window.location.pathname);
+  }, []);
   const fetchDoctors = useCallback(async (signal) => {
     const token = sessionStorage.getItem("token");
     if (!token) { router.replace("/login"); return; }
@@ -268,22 +281,32 @@ export default function Home() {
     const token = sessionStorage.getItem("token");
     if (!token) { router.replace("/login"); return; }
     try {
-      await apiRequest(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/appointments${selectedAppointment ? `/${selectedAppointment.id}` : ""}`, {
-        method: selectedAppointment ? "PUT" : "POST",
-        token,
-        body: {
-          patientId: appointmentDraft.patientId,
-          doctorId: appointmentDraft.doctorId,
-          startAt: appointmentDraft.startAt,
-          endAt: appointmentDraft.endAt,
-          reasonForVisit: appointmentDraft.reasonForVisit.trim(),
-          appointmentType: appointmentDraft.appointmentType
-        }
+      const appointmentPayload = {
+        patientId: appointmentDraft.patientId,
+        doctorId: appointmentDraft.doctorId,
+        startAt: appointmentDraft.startAt,
+        endAt: appointmentDraft.endAt,
+        reasonForVisit: appointmentDraft.reasonForVisit.trim(),
+        appointmentType: appointmentDraft.appointmentType
+      };
+
+      if (!selectedAppointment) {
+        const checkout = await apiRequest(
+          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/appointments/payments/checkout`,
+          { method: "POST", token, body: appointmentPayload }
+        );
+        if (!checkout?.checkoutUrl) throw new Error("Stripe did not return a checkout URL.");
+        window.location.assign(checkout.checkoutUrl);
+        return;
+      }
+
+      await apiRequest(`${process.env.NEXT_PUBLIC_API_BASE_URL}/api/appointments/${selectedAppointment.id}`, {
+        method: "PUT", token, body: appointmentPayload
       });
       setAppointmentDraft({ patientId: "", doctorId: "", startAt: "", endAt: "", reasonForVisit: "", appointmentType: "IN_PERSON" });
       setAppointmentFormOpen(false);
       setSelectedAppointment(null);
-      setFormMessage(selectedAppointment ? "Appointment updated successfully." : "Appointment booked successfully.");
+      setFormMessage("Appointment updated successfully.");
       await fetchAppointments(undefined);
     } catch (err) {
       setError(err.message || "Unable to book appointment.");
