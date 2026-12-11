@@ -2,6 +2,7 @@ package com.pm.authservice.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
@@ -25,7 +26,11 @@ public class RegisterRequestDTO {
     private String email;
 
     @NotBlank(message = "Password should not be blank")
-    @Size(min = 8, message = "Password should have at least 8 characters")
+    @Size(min = 8, message = "Password must be at least 8 characters")
+    @Pattern(
+            regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).+$",
+            message = "Password must include at least one lowercase letter, one uppercase letter, and one number. Special characters are allowed."
+    )
     private String password;
 
     @NotBlank(message = "CAPTCHA token should not be blank")
