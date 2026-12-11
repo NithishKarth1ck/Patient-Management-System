@@ -24,6 +24,16 @@ public class AppointmentService {
     public List<AppointmentResponseDTO> getAppointments() {
         return appointmentRepository.findAllByOrderByStartAtDesc().stream().map(this::toResponse).toList();
     }
+
+    public void validateAvailability(AppointmentRequestDTO request) {
+        validateRange(request);
+        Patient patient = patientRepository.findById(request.getPatientId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found."));
+        Doctor doctor = doctorRepository.findById(request.getDoctorId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Doctor not found."));
+        ensureDoctorActive(doctor);
+        ensureNoOverlap(patient.getId(), doctor.getId(), request, null);
+    }
     @Transactional public AppointmentResponseDTO createAppointment(AppointmentRequestDTO request) {
         return createAppointment(request, null);
     }
