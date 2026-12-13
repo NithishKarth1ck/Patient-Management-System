@@ -14,7 +14,7 @@ import java.util.UUID;
 @Repository
 public interface AppointmentRepository extends JpaRepository<Appointment, UUID> {
 
-    java.util.Optional<Appointment> findByStripeCheckoutSessionId(String stripeCheckoutSessionId);
+    java.util.Optional<Appointment> findByPaymentId(String paymentId);
 
     @EntityGraph(attributePaths = {"patient", "doctor"})
     List<Appointment> findAllByOrderByStartAtDesc();

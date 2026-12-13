@@ -38,13 +38,13 @@ public class AppointmentService {
         return createAppointment(request, null);
     }
 
-    @Transactional public AppointmentResponseDTO createPaidAppointment(AppointmentRequestDTO request, String checkoutSessionId) {
-        return appointmentRepository.findByStripeCheckoutSessionId(checkoutSessionId)
+    @Transactional public AppointmentResponseDTO createPaidAppointment(AppointmentRequestDTO request, String paymentId) {
+        return appointmentRepository.findByPaymentId(paymentId)
                 .map(this::toResponse)
-                .orElseGet(() -> createAppointment(request, checkoutSessionId));
+                .orElseGet(() -> createAppointment(request, paymentId));
     }
 
-    private AppointmentResponseDTO createAppointment(AppointmentRequestDTO request, String checkoutSessionId) {
+    private AppointmentResponseDTO createAppointment(AppointmentRequestDTO request, String paymentId) {
         validateRange(request);
         Patient patient=patientRepository.findById(request.getPatientId()).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Patient not found."));
         Doctor doctor=doctorRepository.findById(request.getDoctorId()).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Doctor not found."));
@@ -52,7 +52,7 @@ public class AppointmentService {
         ensureNoOverlap(patient.getId(),doctor.getId(),request,null);
         Appointment a=new Appointment(); a.setPatient(patient); a.setDoctor(doctor); apply(a,request);
         a.setStatus(AppointmentStatus.BOOKED);
-        a.setStripeCheckoutSessionId(checkoutSessionId);
+        a.setPaymentId(paymentId);
         return toResponse(appointmentRepository.save(a));
     }
     @Transactional public AppointmentResponseDTO updateAppointment(UUID id, AppointmentRequestDTO request) {

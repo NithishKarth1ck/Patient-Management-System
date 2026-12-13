@@ -1,77 +1,82 @@
 package com.pm.patientservice.controller;
 
 import com.pm.patientservice.dto.AppointmentRequestDTO;
-import com.pm.patientservice.model.AppointmentType;
-import com.pm.patientservice.service.AppointmentService;
-import com.pm.patientservice.service.StripeCheckoutService;
-import com.stripe.exception.SignatureVerificationException;
-import com.stripe.model.Event;
-import com.stripe.model.StripeObject;
-import com.stripe.model.checkout.Session;
-import com.stripe.net.Webhook;
+import com.pm.patientservice.dto.RazorpayPaymentVerificationDTO;
+import com.pm.patientservice.service.RazorpayPaymentService;
+import com.razorpay.RazorpayException;
+import com.razorpay.Utils;
+import jakarta.validation.Valid;
+import org.json.JSONObject;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDateTime;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/appointments/payments")
 public class AppointmentPaymentController {
-    private final StripeCheckoutService checkoutService;
-    private final AppointmentService appointmentService;
+    private final RazorpayPaymentService paymentService;
     private final String webhookSecret;
 
-    public AppointmentPaymentController(StripeCheckoutService checkoutService, AppointmentService appointmentService,
-            @Value("${stripe.webhook-secret:}") String webhookSecret) {
-        this.checkoutService = checkoutService;
-        this.appointmentService = appointmentService;
+    public AppointmentPaymentController(
+            RazorpayPaymentService paymentService,
+            @Value("${razorpay.webhook-secret:}") String webhookSecret) {
+        this.paymentService = paymentService;
         this.webhookSecret = webhookSecret;
     }
 
     @PostMapping("/checkout")
-    public ResponseEntity<Map<String, String>> createCheckout(@RequestBody AppointmentRequestDTO request) {
-        return ResponseEntity.ok(checkoutService.createCheckout(request));
+    public ResponseEntity<Map<String, Object>> createOrder(@Valid @RequestBody AppointmentRequestDTO request) {
+        return ResponseEntity.ok(paymentService.createOrder(request));
     }
 
-    @PostMapping("/stripe/webhook")
-    public ResponseEntity<String> stripeWebhook(@RequestBody String payload,
-            @RequestHeader("Stripe-Signature") String signature) {
+    @PostMapping("/verify")
+    public ResponseEntity<Map<String, String>> verifyPayment(
+            @Valid @RequestBody RazorpayPaymentVerificationDTO verification) {
+        return ResponseEntity.ok(paymentService.verifyCheckoutPayment(verification));
+    }
+
+    @PostMapping("/razorpay/webhook")
+    public ResponseEntity<String> razorpayWebhook(
+            @RequestBody String payload,
+            @RequestHeader(value = "X-Razorpay-Signature", required = false) String signature) {
         if (webhookSecret.isBlank()) {
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body("Webhook secret is not configured.");
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Razorpay webhook secret is not configured.");
         }
-        final Event event;
-        try {
-            event = Webhook.constructEvent(payload, signature, webhookSecret);
-        } catch (SignatureVerificationException | IllegalArgumentException ex) {
-            return ResponseEntity.badRequest().body("Invalid Stripe webhook signature or payload.");
+        if (signature == null || signature.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Razorpay webhook signature.");
         }
 
-        if (!"checkout.session.completed".equals(event.getType())) {
+        try {
+            if (!Utils.verifyWebhookSignature(payload, signature, webhookSecret)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Invalid Razorpay webhook signature.");
+            }
+        } catch (RazorpayException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Unable to verify Razorpay webhook signature.", ex);
+        }
+
+        JSONObject event = new JSONObject(payload);
+        if (!"payment.captured".equals(event.optString("event"))) {
             return ResponseEntity.ok("Event ignored.");
         }
-        StripeObject stripeObject = event.getDataObjectDeserializer().getObject().orElse(null);
-        if (!(stripeObject instanceof Session session) || !"paid".equals(session.getPaymentStatus())) {
-            return ResponseEntity.ok("Checkout is not paid; no appointment created.");
+
+        JSONObject paymentEntity = event.getJSONObject("payload")
+                .getJSONObject("payment")
+                .getJSONObject("entity");
+        String orderId = paymentEntity.optString("order_id");
+        String paymentId = paymentEntity.optString("id");
+        if (orderId.isBlank() || paymentId.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "The captured payment event is missing its order or payment ID.");
         }
 
-        Map<String, String> metadata = session.getMetadata();
-        try {
-            AppointmentRequestDTO request = new AppointmentRequestDTO();
-            request.setPatientId(java.util.UUID.fromString(metadata.get("patientId")));
-            request.setDoctorId(java.util.UUID.fromString(metadata.get("doctorId")));
-            request.setStartAt(LocalDateTime.parse(metadata.get("startAt")));
-            request.setEndAt(LocalDateTime.parse(metadata.get("endAt")));
-            request.setReasonForVisit(metadata.get("reasonForVisit"));
-            request.setAppointmentType(AppointmentType.valueOf(metadata.getOrDefault("appointmentType", "IN_PERSON")));
-            appointmentService.createPaidAppointment(request, session.getId());
-            return ResponseEntity.ok("Payment verified; appointment processed.");
-        } catch (RuntimeException ex) {
-            // A 5xx response makes Stripe retry. Session-ID uniqueness and repository lookup
-            // protect against creating the same appointment twice on repeated deliveries.
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("Unable to process paid appointment.");
-        }
+        paymentService.handleCapturedPayment(orderId, paymentId);
+        return ResponseEntity.ok("Captured payment processed.");
     }
 }

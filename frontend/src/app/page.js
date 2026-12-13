@@ -13,6 +13,20 @@ const sections = [
   { id: "appointments", label: "Appointments", icon: "A" }
 ];
 
+function loadRazorpayCheckout() {
+  return new Promise((resolve, reject) => {
+    if (window.Razorpay) {
+      resolve();
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Unable to load Razorpay Checkout. Check your connection and try again."));
+    document.body.appendChild(script);
+  });
+}
+
 export default function Home() {
   const router = useRouter();
   const [activeSection, setActiveSection] = useState("patients");
@@ -75,18 +89,6 @@ export default function Home() {
     return () => controller.abort();
   }, [fetchPatients]);
 
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const payment = params.get("payment");
-    if (!payment) return;
-    setActiveSection("appointments");
-    if (payment === "success") {
-      setFormMessage("Payment submitted. The appointment will appear after the Stripe webhook verifies it; refresh the schedule shortly.");
-    } else if (payment === "cancelled") {
-      setFormMessage("Checkout was cancelled. No appointment was booked.");
-    }
-    window.history.replaceState({}, "", window.location.pathname);
-  }, []);
   const fetchDoctors = useCallback(async (signal) => {
     const token = sessionStorage.getItem("token");
     if (!token) { router.replace("/login"); return; }
@@ -295,8 +297,54 @@ export default function Home() {
           `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/appointments/payments/checkout`,
           { method: "POST", token, body: appointmentPayload }
         );
-        if (!checkout?.checkoutUrl) throw new Error("Stripe did not return a checkout URL.");
-        window.location.assign(checkout.checkoutUrl);
+        if (!checkout?.orderId || !checkout?.keyId) {
+          throw new Error("The server did not return the Razorpay order details.");
+        }
+
+        await loadRazorpayCheckout();
+        const razorpay = new window.Razorpay({
+          key: checkout.keyId,
+          amount: checkout.amount,
+          currency: checkout.currency,
+          name: checkout.name || "CarePoint",
+          description: checkout.description || "Appointment booking",
+          order_id: checkout.orderId,
+          handler: async (paymentResponse) => {
+            try {
+              await apiRequest(
+                `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/appointments/payments/verify`,
+                {
+                  method: "POST",
+                  token,
+                  body: {
+                    razorpayOrderId: paymentResponse.razorpay_order_id,
+                    razorpayPaymentId: paymentResponse.razorpay_payment_id,
+                    razorpaySignature: paymentResponse.razorpay_signature
+                  }
+                }
+              );
+              setAppointmentDraft({
+                patientId: "", doctorId: "", startAt: "", endAt: "",
+                reasonForVisit: "", appointmentType: "IN_PERSON"
+              });
+              setAppointmentFormOpen(false);
+              setFormMessage("Payment verified. Appointment booked successfully.");
+              await fetchAppointments(undefined);
+            } catch (verificationError) {
+              setError(verificationError.message || "Payment confirmation is pending.");
+              setFormMessage("If your payment was deducted, do not pay again. Contact the clinic if the appointment does not appear.");
+            }
+          },
+          modal: {
+            ondismiss: () => setFormMessage("Checkout was closed. No appointment was booked.")
+          },
+          theme: { color: "#2563eb" }
+        });
+
+        razorpay.on("payment.failed", (failure) => {
+          setError(failure?.error?.description || "The payment could not be completed. Please try again.");
+        });
+        razorpay.open();
         return;
       }
 
