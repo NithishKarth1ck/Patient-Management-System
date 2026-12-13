@@ -53,6 +53,10 @@ export async function apiRequest(url, options = {}) {
   const { method = "GET", headers = {}, body, signal, token } = options;
   const requestHeaders = { ...headers };
 
+  console.log("API token provided:", Boolean(token));
+  console.log("API token length:", token?.length);
+  console.log("Authorization before:", requestHeaders.Authorization);
+
   if (token) requestHeaders.Authorization = `Bearer ${token}`;
   if (body !== undefined) requestHeaders["Content-Type"] = "application/json";
 

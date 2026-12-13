@@ -18,6 +18,8 @@ services:
     build: ./patient-service
     environment:
       PORT: 8080
+      LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY: DEBUG
+      LOGGING_LEVEL_COM_PM_AUTHSERVICE: DEBUG
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/patientdb
       SPRING_DATASOURCE_USERNAME: ${DB_USERNAME:-user}
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
