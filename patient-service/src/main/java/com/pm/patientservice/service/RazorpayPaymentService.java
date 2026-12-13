@@ -143,11 +143,31 @@ public class RazorpayPaymentService {
         String orderCurrency = order.get("currency");
         String paymentCurrency = payment.get("currency");
 
+        if (orderAmount == null || paymentAmount == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "The Razorpay order or payment is missing its amount.");
+        }
+
+        // Some Razorpay accounts use manual capture. Capture an authorized payment
+        // before creating the appointment; never treat authorization alone as payment.
+        if ("authorized".equalsIgnoreCase(paymentStatus) && !Boolean.TRUE.equals(captured)) {
+            JSONObject captureRequest = new JSONObject();
+            captureRequest.put("amount", paymentAmount.longValue());
+            captureRequest.put("currency", "INR");
+            payment = client.payments.capture(paymentId, captureRequest);
+            paymentStatus = payment.get("status");
+            captured = payment.get("captured");
+            paymentAmount = payment.get("amount");
+            order = client.orders.fetch(orderId);
+        }
+
+        String orderStatus = order.get("status");
         if (!orderId.equals(paymentOrderId)
                 || !"captured".equalsIgnoreCase(paymentStatus)
                 || !Boolean.TRUE.equals(captured)
-                || orderAmount == null || paymentAmount == null
+                || paymentAmount == null
                 || orderAmount.longValue() != paymentAmount.longValue()
+                || !"paid".equalsIgnoreCase(orderStatus)
                 || !"INR".equalsIgnoreCase(orderCurrency)
                 || !"INR".equalsIgnoreCase(paymentCurrency)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
