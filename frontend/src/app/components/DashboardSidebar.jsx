@@ -1,6 +1,6 @@
 "use client";
 
-export default function DashboardSidebar({ sections, activeSection, patientsCount, onNavigate, onLogout }) {
+export default function DashboardSidebar({ sections, activeSection, onNavigate, onLogout }) {
   return (
     <aside className="sidebar">
     <div className="brand">
