@@ -7,9 +7,12 @@ export class ApiError extends Error {
   }
 }
 
-function getHttpErrorMessage(status) {
+function getHttpErrorMessage(status, url) {
   if (status === 400) return "Please check the information you entered and try again.";
-  if (status === 401) return "Your session has expired or your login details are incorrect. Please sign in again.";
+  if (status === 401 && /\/auth\/login(?:\?|$)/.test(url)) {
+    return "Invalid email or password. Please try again.";
+  }
+  if (status === 401) return "Your session is invalid or has expired. Please sign in again.";
   if (status === 403) return "You don't have permission to perform this action.";
   if (status === 404) return "The requested information could not be found.";
   if (status === 409) return "This action conflicts with existing information. Please review your details and try again.";
@@ -39,8 +42,7 @@ function getBackendMessage(payload) {
     if (messages.length) return [...new Set(messages)].join(" ");
   }
 
-  // Spring's validation handler may return field-name/message pairs at the top level.
-  const metadataFields = new Set(["timestamp", "status", "error", "path", "instance", "type", "title"]);
+  const metadataFields = new Set(["timestamp", "status", "error", "path", "instance", "type", "title", "code"]);
   const fieldMessages = Object.entries(payload)
     .filter(([key, value]) => !metadataFields.has(key) && typeof value === "string" && value.trim())
     .map(([, value]) => value.trim());
@@ -94,7 +96,7 @@ export async function apiRequest(url, options = {}) {
   }
 
   if (!response.ok) {
-    throw new ApiError(getBackendMessage(payload) || getHttpErrorMessage(response.status), {
+    throw new ApiError(getBackendMessage(payload) || getHttpErrorMessage(response.status, url), {
       status: response.status,
       code: payload?.code || null
     });
