@@ -1,6 +1,7 @@
 package com.pm.authservice.config;
 
 import com.pm.authservice.util.JwtUtil;
+import io.jsonwebtoken.ExpiredJwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -37,12 +38,27 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 var authentication = new UsernamePasswordAuthenticationToken(
                         email, null, List.of(new SimpleGrantedAuthority("ROLE_" + role)));
                 SecurityContextHolder.getContext().setAuthentication(authentication);
+            } catch (ExpiredJwtException exception) {
+                SecurityContextHolder.clearContext();
+                writeUnauthorized(response, "SESSION_EXPIRED",
+                        "Your session has expired. Please sign in again.");
+                return;
             } catch (RuntimeException exception) {
                 SecurityContextHolder.clearContext();
-                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Invalid or expired token");
+                writeUnauthorized(response, "INVALID_TOKEN",
+                        "Your session token is invalid. Please sign in again.");
                 return;
             }
         }
         filterChain.doFilter(request, response);
+    }
+
+    private void writeUnauthorized(HttpServletResponse response, String code, String message)
+            throws IOException {
+        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        response.getWriter().write(
+                "{\"code\":\"" + code + "\",\"message\":\"" + message + "\"}");
     }
 }
