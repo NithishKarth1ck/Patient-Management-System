@@ -10,6 +10,8 @@ import com.razorpay.RazorpayClient;
 import com.razorpay.RazorpayException;
 import com.razorpay.Utils;
 import org.json.JSONObject;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -21,6 +23,7 @@ import java.util.UUID;
 
 @Service
 public class RazorpayPaymentService {
+    private static final Logger log = LoggerFactory.getLogger(RazorpayPaymentService.class);
     private final DoctorRepository doctorRepository;
     private final AppointmentService appointmentService;
     private final PendingAppointmentPaymentCompletionService paymentCompletionService;
@@ -94,8 +97,10 @@ public class RazorpayPaymentService {
                     "description", "Appointment with " + doctorName
             );
         } catch (RazorpayException ex) {
+            // Keep provider diagnostics in backend logs; never expose provider details or credentials to clients.
+            log.error("Razorpay order creation failed. Provider exception follows.", ex);
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
-                    "Unable to create Razorpay order. Check the Razorpay test credentials and backend logs.", ex);
+                    "Unable to create Razorpay order. Check the backend logs for the provider error.", ex);
         }
     }
 
