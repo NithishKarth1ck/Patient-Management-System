@@ -476,7 +476,6 @@ export default function Home() {
     <DashboardSidebar
       sections={sections}
       activeSection={activeSection}
-      patientsCount={patients.length}
       onNavigate={(sectionId) => {
         setActiveSection(sectionId);
         setPatientFormOpen(false);
@@ -554,8 +553,7 @@ export default function Home() {
     <tr key={patient.id}>
     <td>
     <div className="patient-cell">
-    <span className="patient-avatar">{(`${patient.firstName || ""} ${patient.lastName || ""}`).trim().charAt(0).toUpperCase()}</span>
-    <div>
+        <div>
     <strong>{patient.firstName} {patient.lastName}</strong>
     <small>{patient.email}</small>
     </div>
@@ -655,8 +653,7 @@ export default function Home() {
     <tr key={doctor.id}>
     <td>
     <div className="patient-cell">
-    <span className="patient-avatar">{doctor.firstName?.[0]?.toUpperCase() || "D"}</span>
-    <div>
+        <div>
     <strong>Dr. {doctor.firstName} {doctor.lastName}</strong>
     <small>{doctor.qualification}{doctor.email ? ` · ${doctor.email}` : ""}</small>
     </div>
