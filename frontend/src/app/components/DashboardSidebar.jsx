@@ -21,7 +21,7 @@ export default function DashboardSidebar({ sections, activeSection, patientsCoun
             >
     <span className="nav-icon" aria-hidden="true">{section.icon}</span>
     <span>{section.label}</span>
-              {section.id === "patients" && <span className="nav-count">{patientsCount}</span>}
+
             </button>
           ))}
         </nav>
