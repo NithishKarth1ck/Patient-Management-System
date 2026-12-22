@@ -25,8 +25,7 @@ public class SecurityConfig {
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final String frontendOrigin;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,
-                          @Value("${FRONTEND_ORIGIN:http://localhost:3000}") String frontendOrigin) {
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter,@Value("${FRONTEND_ORIGIN:http://localhost:3000}") String frontendOrigin) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.frontendOrigin = frontendOrigin;
     }

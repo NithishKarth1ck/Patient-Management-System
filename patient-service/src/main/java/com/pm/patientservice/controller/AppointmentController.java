@@ -10,11 +10,33 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
-@RestController @RequestMapping("/api/appointments") @Tag(name="Appointment", description="API for scheduling patient appointments")
+@RestController 
+@RequestMapping("/api/appointments") 
+@Tag(name="Appointment", description="API for scheduling patient appointments")
 public class AppointmentController {
+
     private final AppointmentService service;
-    public AppointmentController(AppointmentService service){this.service=service;}
-    @GetMapping @Operation(summary="Get appointments") public ResponseEntity<List<AppointmentResponseDTO>> get(){return ResponseEntity.ok(service.getAppointments());}
-    @PutMapping("/{id}") @Operation(summary="Update appointment") public ResponseEntity<AppointmentResponseDTO> update(@PathVariable UUID id,@Valid @RequestBody AppointmentRequestDTO request){return ResponseEntity.ok(service.updateAppointment(id,request));}
-    @DeleteMapping("/{id}") @Operation(summary="Cancel appointment (retains audit/history)") public ResponseEntity<Void> cancel(@PathVariable UUID id){service.cancelAppointment(id);return ResponseEntity.noContent().build();}
+
+    public AppointmentController(AppointmentService service){
+        this.service=service;
+    }
+
+    @GetMapping 
+    @Operation(summary="Get appointments") 
+    public ResponseEntity<List<AppointmentResponseDTO>> get(){
+        return ResponseEntity.ok(service.getAppointments());
+    }
+
+    @PutMapping("/{id}") 
+    @Operation(summary="Update appointment") 
+    public ResponseEntity<AppointmentResponseDTO> update(@PathVariable UUID id,@Valid @RequestBody AppointmentRequestDTO request){
+        return ResponseEntity.ok(service.updateAppointment(id,request));
+    }
+    
+    @DeleteMapping("/{id}") 
+    @Operation(summary="Cancel appointment (retains audit/history)") 
+    public ResponseEntity<Void> cancel(@PathVariable UUID id){
+        service.cancelAppointment(id);
+        return ResponseEntity.noContent().build();
+    }
 }
