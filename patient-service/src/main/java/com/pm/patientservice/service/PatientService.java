@@ -50,12 +50,15 @@ public class PatientService {
 }
 
     public PatientResponseDTO createPatient(PatientRequestDTO request) {
-        if (patientRepository.existsByEmail(request.getEmail())) {
-            throw new EmailAlreadyExistsException("A patient with this email already exists " + request.getEmail());
-        }
+       User user = currentUserService.getCurrentUser();
+
+    if (patientRepository.existsByEmailAndUser(request.getEmail(), user)) {
+    throw new EmailAlreadyExistsException(
+            "A patient with this email already exists " + request.getEmail());
+    }
         Patient patient = PatientMapper.toModel(request);
 
-        patient.setUser(currentUserService.getCurrentUser());
+        patient.setUser(user);
 
         patient = patientRepository.save(patient);
 
@@ -93,7 +96,14 @@ public class PatientService {
     }
 
     public void deletePatient(UUID id) {
-        patientRepository.deleteById(id);
-        log.info("Patient deleted: {}", id);
-    }
+    User user = currentUserService.getCurrentUser();
+
+    Patient patient = patientRepository.findByIdAndUser(id, user)
+            .orElseThrow(() ->
+                    new PatientNotFoundException("Patient not found with ID: " + id));
+
+    patientRepository.delete(patient);
+
+    log.info("Patient deleted: {}", id);
+}
 }

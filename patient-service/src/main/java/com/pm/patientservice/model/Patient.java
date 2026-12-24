@@ -5,6 +5,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotNull;
+import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
 import java.time.LocalDate;
@@ -12,10 +13,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+
 @Setter
 @Getter
 @Entity
-@Table(name = "patients")
+@Table(name = "patients", 
+       uniqueConstraints = {@UniqueConstraint(name = "uk_patient_user_email",
+       columnNames = {"user_id", "email"})})
 public class Patient {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -41,7 +45,7 @@ public class Patient {
 
     @NotNull
     @Email
-    @Column(unique = true, nullable = false)
+    @Column(nullable = false)
     private String email;
 
     @NotNull
