@@ -50,4 +50,26 @@ public class PatientMapper {
         patient.setCurrentMedications(request.getCurrentMedications());
         return patient;
     }
+
+    public static void updatePatient(Patient patient, PatientRequestDTO request) {
+    patient.setFirstName(request.getFirstName().trim());
+    patient.setLastName(request.getLastName().trim());
+    patient.setGender(request.getGender());
+    patient.setPatientCategory(
+            request.getPatientCategory() == null || request.getPatientCategory().isBlank()
+                    ? "GENERAL"
+                    : request.getPatientCategory()
+    );
+    patient.setAddress(request.getAddress());
+    patient.setEmail(request.getEmail());
+    patient.setPhone(request.getPhone());
+    patient.setDateOfBirth(LocalDate.parse(request.getDateOfBirth()));
+    patient.setBloodGroup(request.getBloodGroup());
+    patient.setEmergencyContactName(request.getEmergencyContactName());
+    patient.setEmergencyContactPhone(request.getEmergencyContactPhone());
+    patient.setEmergencyContactRelation(request.getEmergencyContactRelation());
+    patient.setMedicalHistory(request.getMedicalHistory());
+    patient.setAllergies(request.getAllergies());
+    patient.setCurrentMedications(request.getCurrentMedications());
+}
 }
