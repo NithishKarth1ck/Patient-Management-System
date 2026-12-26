@@ -93,7 +93,7 @@ public class AuthorizeNetPaymentService {
 
         OrderType order = new OrderType();
         order.setInvoiceNumber(invoiceNumber);
-        order.setDescription("Patient appointment");
+        order.setDescription("Appointment " + pending.getId());
         transactionRequest.setOrder(order);
 
         ArrayOfSetting hostedSettings = new ArrayOfSetting();
@@ -178,6 +178,7 @@ public class AuthorizeNetPaymentService {
                 || !paymentCaptured
                 || transaction.getOrder() == null
                 || !expectedInvoiceNumber.equals(transaction.getOrder().getInvoiceNumber())
+                || !("Appointment " + pendingPaymentId).equals(transaction.getOrder().getDescription())
                 || verifiedAmount == null
                 || pending.getAmount() == null
                 || pending.getAmount().compareTo(verifiedAmount) != 0) {
