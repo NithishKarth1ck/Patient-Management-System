@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Authorize.Net IFrame Communicator</title>
+  <script>
+    function callParentFunction(message) {
+      if (
+        message &&
+        window.parent &&
+        window.parent.parent &&
+        window.parent.parent.CommunicationHandler &&
+        window.parent.parent.CommunicationHandler.onReceiveCommunication
+      ) {
+        window.parent.parent.CommunicationHandler.onReceiveCommunication({
+          qstr: message,
+          parent: document.referrer
+        });
+      }
+    }
+
+    function receiveMessage(event) {
+      if (event && event.data) {
+        callParentFunction(event.data);
+      }
+    }
+
+    window.addEventListener("message", receiveMessage, false);
+
+    if (window.location.hash && window.location.hash.length > 1) {
+      callParentFunction(window.location.hash.substring(1));
+    }
+  </script>
+</head>
+<body></body>
+</html>

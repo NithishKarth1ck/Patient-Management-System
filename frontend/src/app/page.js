@@ -13,20 +13,6 @@ const sections = [
   { id: "appointments", label: "Appointments", icon: "A" }
 ];
 
-function loadRazorpayCheckout() {
-  return new Promise((resolve, reject) => {
-    if (window.Razorpay) {
-      resolve();
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.onload = () => resolve();
-    script.onerror = () => reject(new Error("Unable to load Razorpay Checkout. Check your connection and try again."));
-    document.body.appendChild(script);
-  });
-}
-
 export default function Home() {
   const router = useRouter();
   const [activeSection, setActiveSection] = useState("patients");
@@ -44,6 +30,7 @@ export default function Home() {
   const [selectedAppointment, setSelectedAppointment] = useState(null);
   const [appointmentFormOpen, setAppointmentFormOpen] = useState(false);
   const [formMessage, setFormMessage] = useState("");
+  const [hostedPayment, setHostedPayment] = useState(null);
   const [confirmDialog, setConfirmDialog] = useState(null);
   const [doctorDraft, setDoctorDraft] = useState({
     firstName: "", lastName: "", qualification: "", specialization: "",
@@ -135,6 +122,88 @@ export default function Home() {
     }
     return () => controller.abort();
   }, [activeSection, fetchDoctors, fetchAppointments]);
+
+  useEffect(() => {
+    const onReceiveCommunication = async (argument) => {
+      if (!argument?.qstr) return;
+
+      const parameters = new URLSearchParams(argument.qstr);
+      const action = parameters.get("action");
+
+      if (action?.toLowerCase() === "cancel") {
+        setHostedPayment(null);
+        setFormMessage("Checkout was closed. No appointment was booked.");
+        return;
+      }
+
+      if (action !== "transactResponse") return;
+
+      let transactionResponse;
+      try {
+        transactionResponse = JSON.parse(parameters.get("response") || "{}");
+      } catch {
+        setHostedPayment(null);
+        setError("Authorize.Net returned an unreadable payment response.");
+        return;
+      }
+
+      if (!hostedPayment?.pendingPaymentId || !transactionResponse.transId) {
+        setHostedPayment(null);
+        setError("No transaction ID was returned. The appointment has not been confirmed.");
+        return;
+      }
+
+      const token = sessionStorage.getItem("token");
+      if (!token) {
+        router.replace("/login");
+        return;
+      }
+
+      try {
+        await apiRequest(
+          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/appointments/payments/verify`,
+          {
+            method: "POST",
+            token,
+            body: {
+              pendingPaymentId: hostedPayment.pendingPaymentId,
+              transactionId: String(transactionResponse.transId)
+            }
+          }
+        );
+
+        setHostedPayment(null);
+        setAppointmentDraft({
+          patientId: "", doctorId: "", startAt: "", endAt: "",
+          reasonForVisit: "", appointmentType: "IN_PERSON"
+        });
+        setAppointmentFormOpen(false);
+        setFormMessage("Payment verified. Appointment booked successfully.");
+        await fetchAppointments(undefined);
+      } catch (verificationError) {
+        setHostedPayment(null);
+        setError(verificationError.message || "Payment confirmation is pending.");
+        setFormMessage("If your payment was deducted, do not pay again. Contact the clinic if the appointment does not appear.");
+      }
+    };
+
+    window.CommunicationHandler = {
+      onReceiveCommunication
+    };
+
+    return () => {
+      if (window.CommunicationHandler?.onReceiveCommunication === onReceiveCommunication) {
+        delete window.CommunicationHandler;
+      }
+    };
+  }, [hostedPayment, fetchAppointments, router]);
+
+  useEffect(() => {
+    if (!hostedPayment) return;
+
+    const form = document.getElementById("authorizeNetTokenForm");
+    form?.submit();
+  }, [hostedPayment]);
 
 
   function handlePatientSaved() {
@@ -297,54 +366,13 @@ export default function Home() {
           `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/appointments/payments/checkout`,
           { method: "POST", token, body: appointmentPayload }
         );
-        if (!checkout?.orderId || !checkout?.keyId) {
-          throw new Error("The server did not return the Razorpay order details.");
+
+        if (!checkout?.paymentToken || !checkout?.paymentUrl || !checkout?.pendingPaymentId) {
+          throw new Error("The server did not return the Authorize.Net payment details.");
         }
 
-        await loadRazorpayCheckout();
-        const razorpay = new window.Razorpay({
-          key: checkout.keyId,
-          amount: checkout.amount,
-          currency: checkout.currency,
-          name: checkout.name || "CarePoint",
-          description: checkout.description || "Appointment booking",
-          order_id: checkout.orderId,
-          handler: async (paymentResponse) => {
-            try {
-              await apiRequest(
-                `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/appointments/payments/verify`,
-                {
-                  method: "POST",
-                  token,
-                  body: {
-                    razorpayOrderId: paymentResponse.razorpay_order_id,
-                    razorpayPaymentId: paymentResponse.razorpay_payment_id,
-                    razorpaySignature: paymentResponse.razorpay_signature
-                  }
-                }
-              );
-              setAppointmentDraft({
-                patientId: "", doctorId: "", startAt: "", endAt: "",
-                reasonForVisit: "", appointmentType: "IN_PERSON"
-              });
-              setAppointmentFormOpen(false);
-              setFormMessage("Payment verified. Appointment booked successfully.");
-              await fetchAppointments(undefined);
-            } catch (verificationError) {
-              setError(verificationError.message || "Payment confirmation is pending.");
-              setFormMessage("If your payment was deducted, do not pay again. Contact the clinic if the appointment does not appear.");
-            }
-          },
-          modal: {
-            ondismiss: () => setFormMessage("Checkout was closed. No appointment was booked.")
-          },
-          theme: { color: "#2563eb" }
-        });
-
-        razorpay.on("payment.failed", (failure) => {
-          setError(failure?.error?.description || "The payment could not be completed. Please try again.");
-        });
-        razorpay.open();
+        setHostedPayment(checkout);
+        setFormMessage("Complete the payment in the secure Authorize.Net form.");
         return;
       }
 
@@ -782,6 +810,40 @@ export default function Home() {
             </>
           )}
           <footer className="page-footer">CarePoint <span>•</span> Patient Management System</footer>
+        {hostedPayment && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Authorize.Net secure payment"
+            style={{
+              position: "fixed", inset: 0, zIndex: 1000,
+              background: "rgba(15, 23, 42, 0.72)",
+              display: "flex", alignItems: "center", justifyContent: "center",
+              padding: "20px"
+            }}
+          >
+            <section style={{
+              background: "#fff", width: "min(760px, 100%)",
+              maxHeight: "95vh", overflow: "auto", borderRadius: "12px", padding: "20px"
+            }}>
+              <h2 style={{margin:0}}>Secure appointment payment</h2>
+              <p>Complete your payment securely through Authorize.Net. The appointment is booked only after the payment is verified. Use the Cancel option inside the payment form if you do not want to continue.</p>
+              <iframe
+                title="Authorize.Net payment form"
+                name="authorizeNetPaymentFrame"
+                style={{width:"100%", minHeight:"620px", border:0}}
+              />
+              <form
+                id="authorizeNetTokenForm"
+                action={hostedPayment.paymentUrl}
+                method="POST"
+                target="authorizeNetPaymentFrame"
+              >
+                <input type="hidden" name="token" value={hostedPayment.paymentToken} />
+              </form>
+            </section>
+          </div>
+        )}
         <ConfirmationDialog
           dialog={confirmDialog}
           onClose={() => setConfirmDialog(null)}

@@ -43,7 +43,6 @@ public class SecurityConfig {
         .authorizeHttpRequests(authorize -> authorize
             .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
             .requestMatchers(
-                "/api/appointments/payments/razorpay/webhook",
                 "/auth/register",
                 "/auth/login",
                 "/actuator/health",

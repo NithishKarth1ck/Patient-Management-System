@@ -20,12 +20,7 @@
     </properties>
 
     <dependencies>
-        <dependency>
-            <groupId>com.razorpay</groupId>
-            <artifactId>razorpay-java</artifactId>
-            <version>1.4.10</version>
-        </dependency>
-        <dependency>
+<dependency>
     <groupId>net.authorize</groupId>
     <artifactId>anet-java-sdk</artifactId>
     <version>3.0.0</version>
