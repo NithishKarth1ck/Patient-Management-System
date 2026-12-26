@@ -124,13 +124,6 @@ export default function Home() {
   }, [activeSection, fetchDoctors, fetchAppointments]);
 
   useEffect(() => {
-    if (!hostedPayment) return;
-
-    const form = document.getElementById("authorizeNetTokenForm");
-    form?.submit();
-  }, [hostedPayment]);
-
-  useEffect(() => {
     const onReceiveCommunication = async (argument) => {
       if (!argument?.qstr) return;
 
@@ -204,6 +197,13 @@ export default function Home() {
       }
     };
   }, [hostedPayment, fetchAppointments, router]);
+
+  useEffect(() => {
+    if (!hostedPayment) return;
+
+    const form = document.getElementById("authorizeNetTokenForm");
+    form?.submit();
+  }, [hostedPayment]);
 
 
   function handlePatientSaved() {
