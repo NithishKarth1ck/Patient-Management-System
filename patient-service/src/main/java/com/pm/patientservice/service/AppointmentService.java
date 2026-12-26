@@ -1,4 +1,3 @@
-
 package com.pm.patientservice.service;
 
 import com.pm.authservice.model.User;
@@ -72,66 +71,57 @@ public class AppointmentService {
     }
 
     @Transactional
-    public AppointmentResponseDTO createAppointment(
-        AppointmentRequestDTO request) {
-
-    User user = currentUserService.getCurrentUser();
-
-    return createAppointment(request, null, user);
-    }
-
-    @Transactional
     public AppointmentResponseDTO createPaidAppointment(
-        AppointmentRequestDTO request,
-        String paymentId,
-        User user) {
+            AppointmentRequestDTO request,
+            String paymentId,
+            User user) {
 
-    if (paymentId != null) {
-        var existingAppointment =
-                appointmentRepository.findByPaymentIdAndUser(paymentId, user);
+        if (paymentId != null) {
+            var existingAppointment =
+                    appointmentRepository.findByPaymentIdAndUser(paymentId, user);
 
-        if (existingAppointment.isPresent()) {
-            return toResponse(existingAppointment.get());
+            if (existingAppointment.isPresent()) {
+                return toResponse(existingAppointment.get());
+            }
         }
+
+        return saveAppointment(request, paymentId, user);
     }
 
-    return createAppointment(request, paymentId, user);
+    private AppointmentResponseDTO saveAppointment(
+            AppointmentRequestDTO request,
+            String paymentId,
+            User user) {
+
+        validateRange(request);
+
+        Patient patient = patientRepository
+                .findByIdAndUser(request.getPatientId(), user)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Patient not found."));
+
+        Doctor doctor = doctorRepository
+                .findByIdAndUser(request.getDoctorId(), user)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Doctor not found."));
+
+        ensureDoctorActive(doctor);
+
+        ensureNoOverlap(patient.getId(), doctor.getId(), request, null, user);
+
+        Appointment appointment = new Appointment();
+
+        appointment.setUser(user);
+        appointment.setPatient(patient);
+        appointment.setDoctor(doctor);
+
+        apply(appointment, request);
+
+        appointment.setStatus(AppointmentStatus.BOOKED);
+        appointment.setPaymentId(paymentId);
+
+        return toResponse(appointmentRepository.save(appointment));
     }
-
-    private AppointmentResponseDTO createAppointment(
-        AppointmentRequestDTO request,
-        String paymentId,
-        User user) {
-
-    validateRange(request);
-
-    Patient patient = patientRepository
-            .findByIdAndUser(request.getPatientId(), user)
-            .orElseThrow(() -> new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Patient not found."));
-
-    Doctor doctor = doctorRepository
-            .findByIdAndUser(request.getDoctorId(), user)
-            .orElseThrow(() -> new ResponseStatusException(
-                    HttpStatus.NOT_FOUND, "Doctor not found."));
-
-    ensureDoctorActive(doctor);
-
-    ensureNoOverlap(patient.getId(), doctor.getId(), request, null, user);
-
-    Appointment appointment = new Appointment();
-
-    appointment.setUser(user);
-    appointment.setPatient(patient);
-    appointment.setDoctor(doctor);
-
-    apply(appointment, request);
-
-    appointment.setStatus(AppointmentStatus.BOOKED);
-    appointment.setPaymentId(paymentId);
-
-    return toResponse(appointmentRepository.save(appointment));
-}
 
     @Transactional
     public AppointmentResponseDTO updateAppointment(
