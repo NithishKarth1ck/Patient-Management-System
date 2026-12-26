@@ -151,6 +151,7 @@ public class AuthorizeNetPaymentService {
         ApiOperationBase.setMerchantAuthentication(createMerchantAuthentication());
 
         GetTransactionDetailsRequest request = new GetTransactionDetailsRequest();
+        request.setMerchantAuthentication(createMerchantAuthentication());
         request.setTransId(transactionId);
         GetTransactionDetailsController controller =
                 new GetTransactionDetailsController(request);
@@ -173,10 +174,12 @@ public class AuthorizeNetPaymentService {
         BigDecimal verifiedAmount = transaction.getAuthAmount();
 
         if (!transactionId.equals(transaction.getTransId())
+                || !"authCaptureTransaction".equalsIgnoreCase(transaction.getTransactionType())
                 || !paymentCaptured
                 || transaction.getOrder() == null
                 || !expectedInvoiceNumber.equals(transaction.getOrder().getInvoiceNumber())
                 || verifiedAmount == null
+                || pending.getAmount() == null
                 || pending.getAmount().compareTo(verifiedAmount) != 0) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "The Authorize.Net transaction does not match this appointment payment.");
