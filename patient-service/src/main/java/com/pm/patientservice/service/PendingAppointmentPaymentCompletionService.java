@@ -4,6 +4,7 @@ import com.pm.patientservice.dto.AppointmentRequestDTO;
 import com.pm.patientservice.model.AppointmentType;
 import com.pm.patientservice.model.PendingAppointmentPayment;
 import com.pm.patientservice.repository.PendingAppointmentPaymentRepository;
+import com.pm.authservice.service.CurrentUserService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -13,17 +14,21 @@ import org.springframework.http.HttpStatus;
 public class PendingAppointmentPaymentCompletionService {
     private final PendingAppointmentPaymentRepository pendingPaymentRepository;
     private final AppointmentService appointmentService;
+    private final CurrentUserService currentUserService;
 
     public PendingAppointmentPaymentCompletionService(
             PendingAppointmentPaymentRepository pendingPaymentRepository,
-            AppointmentService appointmentService) {
+            AppointmentService appointmentService,
+            CurrentUserService currentUserService) {
         this.pendingPaymentRepository = pendingPaymentRepository;
         this.appointmentService = appointmentService;
+        this.currentUserService = currentUserService;
     }
 
     @Transactional
     public void savePendingPayment(String orderId, AppointmentRequestDTO request, long amountInPaise) {
         PendingAppointmentPayment pending = new PendingAppointmentPayment();
+        pending.setUser(currentUserService.getCurrentUser());
         pending.setRazorpayOrderId(orderId);
         pending.setPatientId(request.getPatientId());
         pending.setDoctorId(request.getDoctorId());
@@ -64,7 +69,7 @@ public class PendingAppointmentPaymentCompletionService {
         request.setReasonForVisit(pending.getReasonForVisit());
         request.setAppointmentType(pending.getAppointmentType());
 
-        appointmentService.createPaidAppointment(request, paymentId);
+        appointmentService.createPaidAppointment(request, paymentId, pending.getUser());
         pending.setRazorpayPaymentId(paymentId);
         pending.setCompleted(true);
         pendingPaymentRepository.save(pending);

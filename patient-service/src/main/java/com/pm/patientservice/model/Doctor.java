@@ -1,5 +1,6 @@
 package com.pm.patientservice.model;
 
+import com.pm.authservice.model.User;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
@@ -14,14 +15,22 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+
 @Getter
 @Setter
 @Entity
-@Table(name = "doctors")
+@Table(name = "doctors",
+       uniqueConstraints = @UniqueConstraint(
+       name = "uk_doctor_user_email",
+       columnNames = {"user_id", "email"}))
 public class Doctor {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
 
     @NotBlank
     @Size(max = 100)
@@ -43,7 +52,7 @@ public class Doctor {
     private String specialization;
 
     @Email
-    @Column(unique = true, length = 255)
+    @Column(length = 255)
     private String email;
 
     @NotBlank

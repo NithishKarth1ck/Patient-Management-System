@@ -1,6 +1,7 @@
 package com.pm.patientservice.model;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import com.pm.authservice.model.User;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotNull;
 import org.hibernate.annotations.Check;
@@ -21,6 +22,10 @@ public class Appointment {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
 
     // Keep relational references; display patient/doctor names through their profile records.
     @NotNull

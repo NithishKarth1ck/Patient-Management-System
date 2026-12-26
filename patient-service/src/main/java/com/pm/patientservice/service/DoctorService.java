@@ -1,64 +1,156 @@
+
 package com.pm.patientservice.service;
 
+import com.pm.authservice.model.User;
+import com.pm.authservice.service.CurrentUserService;
 import com.pm.patientservice.dto.DoctorRequestDTO;
 import com.pm.patientservice.dto.DoctorResponseDTO;
 import com.pm.patientservice.model.Doctor;
 import com.pm.patientservice.repository.DoctorRepository;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+
 import java.util.List;
 import java.util.UUID;
 
 @Service
 @Transactional(readOnly = true)
 public class DoctorService {
-    private final DoctorRepository doctorRepository;
-    public DoctorService(DoctorRepository doctorRepository) { this.doctorRepository = doctorRepository; }
 
-    public List<DoctorResponseDTO> getDoctors() { return doctorRepository.findAll().stream().map(this::toResponse).toList(); }
+    private final DoctorRepository doctorRepository;
+    private final CurrentUserService currentUserService;
+
+    public DoctorService(
+            DoctorRepository doctorRepository,
+            CurrentUserService currentUserService) {
+
+        this.doctorRepository = doctorRepository;
+        this.currentUserService = currentUserService;
+    }
+
+    public List<DoctorResponseDTO> getDoctors() {
+
+        User user = currentUserService.getCurrentUser();
+
+        return doctorRepository.findAllByUser(user)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
 
     @Transactional
     public DoctorResponseDTO createDoctor(DoctorRequestDTO request) {
+
+        User user = currentUserService.getCurrentUser();
         String email = normalizeEmail(request.getEmail());
-        if (email != null && doctorRepository.existsByEmailIgnoreCase(email))
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "A doctor with this email already exists.");
+
+        if (email != null &&
+                doctorRepository.existsByEmailIgnoreCaseAndUser(email, user)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "A doctor with this email already exists.");
+        }
+
         Doctor doctor = new Doctor();
+
+        doctor.setUser(user);
         apply(doctor, request, email);
         doctor.setActive(true);
+
         return toResponse(doctorRepository.save(doctor));
     }
 
     @Transactional
-    public DoctorResponseDTO updateDoctor(UUID id, DoctorRequestDTO request) {
-        Doctor doctor = doctorRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Doctor not found."));
+    public DoctorResponseDTO updateDoctor(
+            UUID id,
+            DoctorRequestDTO request) {
+
+        User user = currentUserService.getCurrentUser();
+
+        Doctor doctor = doctorRepository.findByIdAndUser(id, user)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Doctor not found."));
+
         String email = normalizeEmail(request.getEmail());
-        if (email != null && doctorRepository.existsByEmailIgnoreCase(email) && !email.equalsIgnoreCase(doctor.getEmail()))
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "A doctor with this email already exists.");
+
+        if (email != null &&
+                doctorRepository.existsByEmailIgnoreCaseAndIdNotAndUser(
+                        email, id, user)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "A doctor with this email already exists.");
+        }
+
         apply(doctor, request, email);
+
         return toResponse(doctorRepository.save(doctor));
     }
 
     @Transactional
     public void deactivateDoctor(UUID id) {
-        Doctor doctor = doctorRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Doctor not found."));
+
+        User user = currentUserService.getCurrentUser();
+
+        Doctor doctor = doctorRepository.findByIdAndUser(id, user)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Doctor not found."));
+
         doctor.setActive(false);
         doctorRepository.save(doctor);
     }
 
-    private String normalizeEmail(String email) { return email == null || email.isBlank() ? null : email.trim().toLowerCase(); }
-    private void apply(Doctor doctor, DoctorRequestDTO r, String email) {
-        doctor.setFirstName(r.getFirstName().trim()); doctor.setLastName(r.getLastName().trim());
-        doctor.setQualification(r.getQualification().trim()); doctor.setSpecialization(r.getSpecialization().trim());
-        doctor.setEmail(email); doctor.setPhone(r.getPhone().trim()); doctor.setYearsOfExperience(r.getYearsOfExperience());
-        doctor.setConsultationFee(r.getConsultationFee()); doctor.setLanguages(r.getLanguages() == null ? List.of() : r.getLanguages());
+    private String normalizeEmail(String email) {
+        return email == null || email.isBlank()
+                ? null
+                : email.trim().toLowerCase();
     }
-    private DoctorResponseDTO toResponse(Doctor d) {
-        DoctorResponseDTO r = new DoctorResponseDTO(); r.setId(d.getId().toString()); r.setFirstName(d.getFirstName());
-        r.setLastName(d.getLastName()); r.setQualification(d.getQualification()); r.setSpecialization(d.getSpecialization());
-        r.setEmail(d.getEmail()); r.setPhone(d.getPhone()); r.setYearsOfExperience(d.getYearsOfExperience());
-        r.setConsultationFee(d.getConsultationFee()); r.setLanguages(d.getLanguages() == null ? List.of() : List.copyOf(d.getLanguages()));
-        r.setActive(d.isActive()); return r;
+
+    private void apply(
+            Doctor doctor,
+            DoctorRequestDTO request,
+            String email) {
+
+        doctor.setFirstName(request.getFirstName().trim());
+        doctor.setLastName(request.getLastName().trim());
+        doctor.setQualification(request.getQualification().trim());
+        doctor.setSpecialization(request.getSpecialization().trim());
+        doctor.setEmail(email);
+        doctor.setPhone(request.getPhone().trim());
+        doctor.setYearsOfExperience(request.getYearsOfExperience());
+        doctor.setConsultationFee(request.getConsultationFee());
+
+        doctor.setLanguages(
+                request.getLanguages() == null
+                        ? List.of()
+                        : request.getLanguages());
+    }
+
+    private DoctorResponseDTO toResponse(Doctor doctor) {
+
+        DoctorResponseDTO response = new DoctorResponseDTO();
+
+        response.setId(doctor.getId().toString());
+        response.setFirstName(doctor.getFirstName());
+        response.setLastName(doctor.getLastName());
+        response.setQualification(doctor.getQualification());
+        response.setSpecialization(doctor.getSpecialization());
+        response.setEmail(doctor.getEmail());
+        response.setPhone(doctor.getPhone());
+        response.setYearsOfExperience(doctor.getYearsOfExperience());
+        response.setConsultationFee(doctor.getConsultationFee());
+
+        response.setLanguages(
+                doctor.getLanguages() == null
+                        ? List.of()
+                        : List.copyOf(doctor.getLanguages()));
+
+        response.setActive(doctor.isActive());
+
+        return response;
     }
 }
