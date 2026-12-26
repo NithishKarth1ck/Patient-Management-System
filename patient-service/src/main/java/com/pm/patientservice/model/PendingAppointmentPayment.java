@@ -1,22 +1,23 @@
 package com.pm.patientservice.model;
 
+import com.pm.authservice.model.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
-import com.pm.authservice.model.User;
-
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.UUID;
-
 
 @Getter
 @Setter
 @Entity
 @Table(name = "pending_appointment_payments", indexes = {
-        @Index(name = "idx_pending_appointment_order", columnList = "razorpay_order_id", unique = true)
+        @Index(name = "idx_authorize_net_transaction",
+                columnList = "authorize_net_transaction_id", unique = true)
 })
 public class PendingAppointmentPayment {
+
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -24,9 +25,6 @@ public class PendingAppointmentPayment {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
-
-    @Column(name = "razorpay_order_id", nullable = false, unique = true, length = 100)
-    private String razorpayOrderId;
 
     @Column(name = "patient_id", nullable = false)
     private UUID patientId;
@@ -47,11 +45,11 @@ public class PendingAppointmentPayment {
     @Column(name = "appointment_type", nullable = false, length = 30)
     private AppointmentType appointmentType = AppointmentType.IN_PERSON;
 
-    @Column(name = "amount_in_paise", nullable = false)
-    private Long amountInPaise;
+    @Column(name = "amount", nullable = false, precision = 10, scale = 2)
+    private BigDecimal amount;
 
-    @Column(name = "razorpay_payment_id", unique = true, length = 100)
-    private String razorpayPaymentId;
+    @Column(name = "authorize_net_transaction_id", unique = true, length = 100)
+    private String authorizeNetTransactionId;
 
     @Column(nullable = false)
     private boolean completed = false;

@@ -12,9 +12,10 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface PendingAppointmentPaymentRepository extends JpaRepository<PendingAppointmentPayment, UUID> {
+public interface PendingAppointmentPaymentRepository
+        extends JpaRepository<PendingAppointmentPayment, UUID> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("select p from PendingAppointmentPayment p where p.razorpayOrderId = :orderId")
-    Optional<PendingAppointmentPayment> findByRazorpayOrderIdForUpdate(@Param("orderId") String orderId);
+    @Query("select p from PendingAppointmentPayment p where p.id = :id")
+    Optional<PendingAppointmentPayment> findByIdForUpdate(@Param("id") UUID id);
 }

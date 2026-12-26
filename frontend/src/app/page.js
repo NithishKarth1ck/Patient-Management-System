@@ -615,7 +615,7 @@ export default function Home() {
     </label>
     <label>Years of experience<input required type="number" min="0" value={doctorDraft.yearsOfExperience} onChange={(event) => updateDoctorDraft("yearsOfExperience", event.target.value)} />
     </label>
-    <label>Consultation fee<input required type="number" min="0" step="0.01" value={doctorDraft.consultationFee} onChange={(event) => updateDoctorDraft("consultationFee", event.target.value)} />
+    <label>Consultation fee (USD)<input required type="number" min="0" step="0.01" value={doctorDraft.consultationFee} onChange={(event) => updateDoctorDraft("consultationFee", event.target.value)} />
     </label>
     <label className="form-wide">Languages (comma-separated)<input placeholder="English, Tamil, Hindi" value={doctorDraft.languages} onChange={(event) => updateDoctorDraft("languages", event.target.value)} />
     </label>
@@ -662,7 +662,7 @@ export default function Home() {
     <td>{doctor.specialization}</td>
     <td>{doctor.phone}</td>
     <td>{doctor.yearsOfExperience} years</td>
-    <td>{Number(doctor.consultationFee).toLocaleString(undefined,{style:"currency",currency:"INR"})}</td>
+    <td>{Number(doctor.consultationFee).toLocaleString(undefined,{style:"currency",currency:"USD"})}</td>
     <td>
     <span className={`status-badge ${doctor.active ? "status-active" : "status-inactive"}`}>{doctor.active ? "Active" : "Inactive"}</span>
     </td>

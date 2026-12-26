@@ -1,17 +1,22 @@
 package com.pm.patientservice.service;
 
+import com.pm.authservice.service.CurrentUserService;
 import com.pm.patientservice.dto.AppointmentRequestDTO;
 import com.pm.patientservice.model.AppointmentType;
 import com.pm.patientservice.model.PendingAppointmentPayment;
 import com.pm.patientservice.repository.PendingAppointmentPaymentRepository;
-import com.pm.authservice.service.CurrentUserService;
+import com.pm.authservice.model.User;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.http.HttpStatus;
+
+import java.math.BigDecimal;
+import java.util.UUID;
 
 @Service
 public class PendingAppointmentPaymentCompletionService {
+
     private final PendingAppointmentPaymentRepository pendingPaymentRepository;
     private final AppointmentService appointmentService;
     private final CurrentUserService currentUserService;
@@ -26,10 +31,12 @@ public class PendingAppointmentPaymentCompletionService {
     }
 
     @Transactional
-    public void savePendingPayment(String orderId, AppointmentRequestDTO request, long amountInPaise) {
+    public PendingAppointmentPayment savePendingPayment(
+            AppointmentRequestDTO request, BigDecimal amount) {
+
         PendingAppointmentPayment pending = new PendingAppointmentPayment();
+
         pending.setUser(currentUserService.getCurrentUser());
-        pending.setRazorpayOrderId(orderId);
         pending.setPatientId(request.getPatientId());
         pending.setDoctorId(request.getDoctorId());
         pending.setStartAt(request.getStartAt());
@@ -38,27 +45,46 @@ public class PendingAppointmentPaymentCompletionService {
                 ? null : request.getReasonForVisit().trim());
         pending.setAppointmentType(request.getAppointmentType() == null
                 ? AppointmentType.IN_PERSON : request.getAppointmentType());
-        pending.setAmountInPaise(amountInPaise);
-        pendingPaymentRepository.save(pending);
+        pending.setAmount(amount);
+
+        return pendingPaymentRepository.save(pending);
     }
 
     @Transactional
-    public void completeCapturedPayment(String orderId, String paymentId, long amountInPaise) {
-        PendingAppointmentPayment pending = pendingPaymentRepository.findByRazorpayOrderIdForUpdate(orderId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "No pending appointment was found for this Razorpay order."));
+    public void completeCapturedPayment(
+            UUID pendingPaymentId,
+            String transactionId,
+            BigDecimal verifiedAmount) {
+
+        PendingAppointmentPayment pending =
+                pendingPaymentRepository.findByIdForUpdate(pendingPaymentId)
+                        .orElseThrow(() -> new ResponseStatusException(
+                                HttpStatus.NOT_FOUND,
+                                "Pending appointment payment was not found."));
+
+        User currentUser = currentUserService.getCurrentUser();
+
+        if (!pending.getUser().getId().equals(currentUser.getId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Pending appointment payment was not found.");
+        }
 
         if (pending.isCompleted()) {
-            if (!paymentId.equals(pending.getRazorpayPaymentId())) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "This appointment order has already been completed with another payment.");
+            if (!transactionId.equals(pending.getAuthorizeNetTransactionId())) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "This appointment has already been completed with another transaction.");
             }
             return;
         }
 
-        if (pending.getAmountInPaise() == null || pending.getAmountInPaise() != amountInPaise) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "The captured payment amount does not match the appointment fee.");
+        if (pending.getAmount() == null
+                || verifiedAmount == null
+                || pending.getAmount().compareTo(verifiedAmount) != 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "The verified payment amount does not match the appointment fee.");
         }
 
         AppointmentRequestDTO request = new AppointmentRequestDTO();
@@ -69,9 +95,12 @@ public class PendingAppointmentPaymentCompletionService {
         request.setReasonForVisit(pending.getReasonForVisit());
         request.setAppointmentType(pending.getAppointmentType());
 
-        appointmentService.createPaidAppointment(request, paymentId, pending.getUser());
-        pending.setRazorpayPaymentId(paymentId);
+        appointmentService.createPaidAppointment(
+                request, transactionId, pending.getUser());
+
+        pending.setAuthorizeNetTransactionId(transactionId);
         pending.setCompleted(true);
+
         pendingPaymentRepository.save(pending);
     }
 }
