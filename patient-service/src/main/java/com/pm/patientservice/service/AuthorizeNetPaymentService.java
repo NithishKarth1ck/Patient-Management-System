@@ -100,9 +100,12 @@ public class AuthorizeNetPaymentService {
         hostedSettings.getSetting().add(createSetting(
                 "hostedPaymentIFrameCommunicatorUrl",
                 "{\"url\":\"" + communicatorUrl + "\"}"));
+        String returnUrl = communicatorUrl.substring(0, communicatorUrl.lastIndexOf('/')) + "/";
         hostedSettings.getSetting().add(createSetting(
                 "hostedPaymentReturnOptions",
-                "{\"showReceipt\":false}"));
+                "{\"showReceipt\":false,\"url\":\"" + returnUrl
+                        + "\",\"urlText\":\"Return to CarePoint\",\"cancelUrl\":\""
+                        + returnUrl + "\",\"cancelUrlText\":\"Cancel\"}"));
 
         GetHostedPaymentPageRequest apiRequest = new GetHostedPaymentPageRequest();
         apiRequest.setTransactionRequest(transactionRequest);
