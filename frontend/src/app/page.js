@@ -826,20 +826,8 @@ export default function Home() {
               background: "#fff", width: "min(760px, 100%)",
               maxHeight: "95vh", overflow: "auto", borderRadius: "12px", padding: "20px"
             }}>
-              <div style={{display:"flex", justifyContent:"space-between", alignItems:"center", gap:"12px"}}>
-                <h2 style={{margin:0}}>Secure appointment payment</h2>
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={() => {
-                    setHostedPayment(null);
-                    setFormMessage("Checkout was closed. No appointment was booked.");
-                  }}
-                >
-                  Close
-                </button>
-              </div>
-              <p>Complete your payment securely through Authorize.Net. The appointment is booked only after the payment is verified.</p>
+              <h2 style={{margin:0}}>Secure appointment payment</h2>
+              <p>Complete your payment securely through Authorize.Net. The appointment is booked only after the payment is verified. Use the Cancel option inside the payment form if you do not want to continue.</p>
               <iframe
                 title="Authorize.Net payment form"
                 name="authorizeNetPaymentFrame"
