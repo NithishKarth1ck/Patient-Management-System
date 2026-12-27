@@ -12,6 +12,8 @@ import net.authorize.api.contract.v1.*;
 import net.authorize.api.controller.GetHostedPaymentPageController;
 import net.authorize.api.controller.GetTransactionDetailsController;
 import net.authorize.api.controller.base.ApiOperationBase;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,8 @@ import java.util.UUID;
 
 @Service
 public class AuthorizeNetPaymentService {
+
+    private static final Logger log = LoggerFactory.getLogger(AuthorizeNetPaymentService.class);
 
     private static final String PAYMENT_URL =
             "https://test.authorize.net/payment/payment";
@@ -114,10 +118,33 @@ public class AuthorizeNetPaymentService {
 
         GetHostedPaymentPageController controller =
                 new GetHostedPaymentPageController(apiRequest);
-        controller.execute();
+        try {
+            controller.execute();
+        } catch (RuntimeException exception) {
+            log.error("Authorize.Net hosted payment request failed: {}",
+                    exception.getMessage(), exception);
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Authorize.Net could not create the hosted payment form.");
+        }
 
         GetHostedPaymentPageResponse response = controller.getApiResponse();
-        if (response == null || response.getMessages() == null
+        if (response == null) {
+            log.error("Authorize.Net hosted payment request returned no response.");
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                    "Authorize.Net could not create the hosted payment form.");
+        }
+
+        if (response.getMessages() != null) {
+            log.info("Authorize.Net hosted payment response result: {}",
+                    response.getMessages().getResultCode());
+            response.getMessages().getMessage().forEach(message ->
+                    log.warn("Authorize.Net hosted payment response: code={}, message={}",
+                            message.getCode(), message.getText()));
+        } else {
+            log.error("Authorize.Net hosted payment response did not contain messages.");
+        }
+
+        if (response.getMessages() == null
                 || response.getMessages().getResultCode() != MessageTypeEnum.OK
                 || response.getToken() == null || response.getToken().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
