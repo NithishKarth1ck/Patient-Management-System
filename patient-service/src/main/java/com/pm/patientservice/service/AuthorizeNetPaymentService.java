@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.net.URI;
 import java.util.Map;
 import java.util.UUID;
 
@@ -221,9 +222,27 @@ public class AuthorizeNetPaymentService {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Authorize.Net Sandbox credentials are not configured.");
         }
-        if (communicatorUrl.isBlank() || !communicatorUrl.startsWith("https://")) {
+        boolean validCommunicatorUrl = false;
+
+        if (!communicatorUrl.isBlank()) {
+            try {
+                URI uri = URI.create(communicatorUrl);
+                String scheme = uri.getScheme();
+                String host = uri.getHost();
+
+                boolean isHttps = "https".equalsIgnoreCase(scheme);
+                boolean isLocalHttp = "http".equalsIgnoreCase(scheme)
+                        && ("localhost".equalsIgnoreCase(host) || "127.0.0.1".equals(host));
+
+                validCommunicatorUrl = isHttps || isLocalHttp;
+            } catch (IllegalArgumentException ignored) {
+                // Invalid URL; keep the configuration check failed.
+            }
+        }
+
+        if (!validCommunicatorUrl) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "A public HTTPS Authorize.Net iframe communicator URL is required.");
+                    "The Authorize.Net iframe communicator URL must use HTTPS, except for localhost development.");
         }
     }
 }
