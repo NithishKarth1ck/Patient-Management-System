@@ -1,42 +1,44 @@
 package com.pm.patientservice.controller;
+
 import com.pm.patientservice.dto.AppointmentRequestDTO;
 import com.pm.patientservice.dto.AppointmentResponseDTO;
 import com.pm.patientservice.service.AppointmentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
-@RestController 
-@RequestMapping("/api/appointments") 
-@Tag(name="Appointment", description="API for scheduling patient appointments")
+@RestController
+@RequestMapping("/api/appointments")
+@Tag(name = "Appointment", description = "API for scheduling patient appointments")
 public class AppointmentController {
 
-    private final AppointmentService service;
+  private final AppointmentService service;
 
-    public AppointmentController(AppointmentService service){
-        this.service=service;
-    }
+  public AppointmentController(AppointmentService service) {
+    this.service = service;
+  }
 
-    @GetMapping 
-    @Operation(summary="Get appointments") 
-    public ResponseEntity<List<AppointmentResponseDTO>> get(){
-        return ResponseEntity.ok(service.getAppointments());
-    }
+  @GetMapping
+  @Operation(summary = "Get appointments")
+  public ResponseEntity<List<AppointmentResponseDTO>> get() {
+    return ResponseEntity.ok(service.getAppointments());
+  }
 
-    @PutMapping("/{id}") 
-    @Operation(summary="Update appointment") 
-    public ResponseEntity<AppointmentResponseDTO> update(@PathVariable UUID id,@Valid @RequestBody AppointmentRequestDTO request){
-        return ResponseEntity.ok(service.updateAppointment(id,request));
-    }
-    
-    @DeleteMapping("/{id}") 
-    @Operation(summary="Cancel appointment (retains audit/history)") 
-    public ResponseEntity<Void> cancel(@PathVariable UUID id){
-        service.cancelAppointment(id);
-        return ResponseEntity.noContent().build();
-    }
+  @PutMapping("/{id}")
+  @Operation(summary = "Update appointment")
+  public ResponseEntity<AppointmentResponseDTO> update(
+      @PathVariable UUID id, @Valid @RequestBody AppointmentRequestDTO request) {
+    return ResponseEntity.ok(service.updateAppointment(id, request));
+  }
+
+  @DeleteMapping("/{id}")
+  @Operation(summary = "Cancel appointment (retains audit/history)")
+  public ResponseEntity<Void> cancel(@PathVariable UUID id) {
+    service.cancelAppointment(id);
+    return ResponseEntity.noContent().build();
+  }
 }

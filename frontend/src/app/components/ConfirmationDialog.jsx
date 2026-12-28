@@ -6,11 +6,7 @@ export default function ConfirmationDialog({ dialog, onClose, onConfirm }) {
   }
 
   return (
-    <div
-      className="confirm-backdrop"
-      role="presentation"
-      onClick={onClose}
-    >
+    <div className="confirm-backdrop" role="presentation" onClick={onClose}>
       <section
         className="confirm-dialog"
         role="alertdialog"
@@ -24,11 +20,7 @@ export default function ConfirmationDialog({ dialog, onClose, onConfirm }) {
         <p id="confirm-message">{dialog.message}</p>
 
         <div className="confirm-actions">
-          <button
-            className="secondary-button"
-            type="button"
-            onClick={onClose}
-          >
+          <button className="secondary-button" type="button" onClick={onClose}>
             Keep record
           </button>
           <button

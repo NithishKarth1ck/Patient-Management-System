@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -26,7 +25,7 @@ export default function LoginPage() {
         {
           method: "POST",
           body: { email: email.trim(), password },
-        }
+        },
       );
 
       if (!response?.token) {
@@ -75,10 +74,14 @@ export default function LoginPage() {
           </button>
 
           <p>
-             Don't have an account? <Link href="/register">Register</Link>
+            Don't have an account? <Link href="/register">Register</Link>
           </p>
 
-          {error && <p className="error" role="alert">{error}</p>}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
         </form>
       </div>
     </main>

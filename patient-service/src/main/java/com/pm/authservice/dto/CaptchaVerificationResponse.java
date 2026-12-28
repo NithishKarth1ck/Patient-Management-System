@@ -5,6 +5,5 @@ import lombok.Getter;
 @Getter
 public class CaptchaVerificationResponse {
 
-    private boolean success;
-
+  private boolean success;
 }

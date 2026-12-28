@@ -10,25 +10,24 @@ import org.springframework.stereotype.Service;
 @Service
 public class CurrentUserService {
 
-    private final UserRepository userRepository;
+  private final UserRepository userRepository;
 
-    public CurrentUserService(UserRepository userRepository) {
-        this.userRepository = userRepository;
+  public CurrentUserService(UserRepository userRepository) {
+    this.userRepository = userRepository;
+  }
+
+  public User getCurrentUser() {
+
+    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+
+    if (authentication == null || !authentication.isAuthenticated()) {
+      throw new IllegalStateException("No authenticated user found");
     }
 
-    public User getCurrentUser() {
+    String email = authentication.getName();
 
-        Authentication authentication =
-                SecurityContextHolder.getContext().getAuthentication();
-
-        if (authentication == null || !authentication.isAuthenticated()) {
-            throw new IllegalStateException("No authenticated user found");
-        }
-
-        String email = authentication.getName();
-
-        return userRepository.findByEmail(email)
-                .orElseThrow(() ->
-                        new UsernameNotFoundException("Authenticated user not found"));
-    }
+    return userRepository
+        .findByEmail(email)
+        .orElseThrow(() -> new UsernameNotFoundException("Authenticated user not found"));
+  }
 }

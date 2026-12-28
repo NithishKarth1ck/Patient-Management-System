@@ -7,26 +7,25 @@ import org.springframework.stereotype.Service;
 @Service
 public class EmailService {
 
-    private final JavaMailSender javaMailSender;
+  private final JavaMailSender javaMailSender;
 
-    public EmailService(JavaMailSender javaMailSender) {
-        this.javaMailSender = javaMailSender;
-    }
+  public EmailService(JavaMailSender javaMailSender) {
+    this.javaMailSender = javaMailSender;
+  }
 
-    public void sendPatientRegistrationEmail(
-            String patientName,
-            String patientEmail) {
+  public void sendPatientRegistrationEmail(String patientName, String patientEmail) {
 
-        SimpleMailMessage message = new SimpleMailMessage();
+    SimpleMailMessage message = new SimpleMailMessage();
 
-        message.setTo(patientEmail);
-        message.setSubject("Patient Registration Successful");
-        message.setText(
-                "Hello " + patientName + ",\n\n" +
-                "Your patient registration was successful.\n\n" +
-                "Thank you."
-        );
+    message.setTo(patientEmail);
+    message.setSubject("Patient Registration Successful");
+    message.setText(
+        "Hello "
+            + patientName
+            + ",\n\n"
+            + "Your patient registration was successful.\n\n"
+            + "Thank you.");
 
-        javaMailSender.send(message);
-    }
+    javaMailSender.send(message);
+  }
 }
