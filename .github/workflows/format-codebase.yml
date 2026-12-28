@@ -1,0 +1,74 @@
+name: Format codebase
+
+on:
+  push:
+    branches:
+      - chore/format-codebase
+
+permissions:
+  contents: write
+
+jobs:
+  format-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out formatting branch
+        uses: actions/checkout@v4
+        with:
+          ref: chore/format-codebase
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Format frontend JavaScript, JSX, CSS, and HTML
+        working-directory: frontend
+        run: |
+          npx --yes prettier@3 --write "src/**/*.{js,jsx,css}" "public/IFrameCommunicator.html"
+
+      - name: Format backend Java
+        working-directory: patient-service
+        run: |
+          curl --fail --location --silent --show-error \
+            https://github.com/google/google-java-format/releases/download/v1.25.2/google-java-format-1.25.2-all-deps.jar \
+            --output /tmp/google-java-format.jar
+          find src -type f -name "*.java" -print0 | \
+            xargs -0 java -jar /tmp/google-java-format.jar --replace
+
+      - name: Check whitespace errors
+        run: git diff --check
+
+      - name: Save formatting changes on this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/src frontend/public/IFrameCommunicator.html patient-service/src
+          if ! git diff --cached --quiet; then
+            git commit -m "Format frontend and backend source"
+            git push
+          else
+            echo "Source files already match the formatter output."
+          fi
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Run frontend lint
+        working-directory: frontend
+        run: npm run lint
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Run backend tests and compilation
+        working-directory: patient-service
+        run: mvn --batch-mode test
